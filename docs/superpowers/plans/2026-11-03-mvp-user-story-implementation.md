@@ -81,13 +81,13 @@
 - `PATCH /api/v1/admin/psychologists/{id}` обновляет сведения; `POST .../{id}/publish` публикует профиль.
 - Профиль содержит slug, публичное имя/описание, цену, форматы, район/метро, закрытый точный адрес, статус публикации.
 
-- [ ] Написать тесты `test_admin_can_invite_psychologist`, `test_psychologist_cannot_publish_profile`, `test_unpublished_profile_is_not_public`, `test_login_rejects_invalid_password`.
-- [ ] Запустить `uv run --directory backend pytest tests/test_admin_profiles.py -q`; тесты должны упасть до реализации.
-- [ ] Реализовать роли `ADMIN` и `PSYCHOLOGIST`, хеширование паролей, одноразовое приглашение и сессию в БД; защищать admin routes зависимостью `require_role(ADMIN)`.
-- [ ] Создать миграцию пользователей/профилей; реализовать создание, изменение и публикацию профиля.
-- [ ] Собрать минимальный admin UI для приглашения и публикации; добавить ошибку доступа и формы с серверной валидацией.
-- [ ] Повторить `uv run --directory backend pytest tests/test_admin_profiles.py -q` и `pnpm --dir frontend exec playwright test --project=chromium`; ожидается успешное создание и публикация, отказ психологу и корректный login.
-- [ ] Зафиксировать коммитом `feat(admin): onboard psychologists`.
+- [x] Написать тесты `test_admin_can_invite_psychologist`, `test_psychologist_cannot_publish_profile`, `test_unpublished_profile_is_not_public`, `test_login_rejects_invalid_password`.
+- [x] Запустить `uv run --directory backend pytest tests/test_admin_profiles.py -q`; тесты должны упасть до реализации.
+- [x] Реализовать роли `ADMIN` и `PSYCHOLOGIST`, хеширование паролей, одноразовое приглашение и сессию в БД; защищать admin routes зависимостью `require_role(ADMIN)`.
+- [x] Создать миграцию пользователей/профилей; реализовать создание, изменение и публикацию профиля.
+- [x] Собрать минимальный admin UI для приглашения и публикации; добавить ошибку доступа и формы с серверной валидацией.
+- [x] Повторить `uv run --directory backend pytest tests/test_admin_profiles.py -q` и `pnpm --dir frontend exec playwright test --project=chromium`; ожидается успешное создание и публикация, отказ психологу и корректный login.
+- [x] Зафиксировать коммитом `feat(admin): onboard psychologists`.
 
 ### Задача 3 — US-PSY-01: психолог управляет доступными слотами
 

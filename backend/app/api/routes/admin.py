@@ -1,0 +1,134 @@
+import secrets
+
+from fastapi import APIRouter, Depends, HTTPException, status
+from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
+from sqlalchemy.orm import Session
+
+from app.db.session import get_db_session
+from app.models.psychologist_profile import ProfileStatus, PsychologistProfile
+from app.models.user import User, UserRole
+from app.schemas.profile import (
+    ProfileResponse,
+    ProfileUpdateRequest,
+    PsychologistInviteRequest,
+)
+from app.security.passwords import hash_password
+from app.security.sessions import require_role
+
+router = APIRouter(prefix="/admin", tags=["admin"])
+admin_required = require_role(UserRole.ADMIN)
+
+
+@router.post("/psychologists", status_code=status.HTTP_201_CREATED)
+def invite_psychologist(
+    data: PsychologistInviteRequest,
+    db: Session = Depends(get_db_session),
+    _: User = Depends(admin_required),
+) -> dict[str, object]:
+    email = data.email.lower().strip()
+    if db.scalar(select(User.id).where(User.email == email)):
+        raise HTTPException(status_code=409, detail="Email is already registered")
+    if db.scalar(select(PsychologistProfile.id).where(PsychologistProfile.slug == data.slug)):
+        raise HTTPException(status_code=409, detail="Slug is already in use")
+
+    temporary_password = secrets.token_urlsafe(18)
+    user = User(
+        email=email,
+        password_hash=hash_password(temporary_password),
+        role=UserRole.PSYCHOLOGIST,
+        is_active=True,
+        requires_password_change=True,
+    )
+    db.add(user)
+    db.flush()
+    profile = PsychologistProfile(
+        user_id=user.id,
+        slug=data.slug,
+        display_name=data.display_name,
+        price_rub=data.price_rub,
+        formats=data.formats,
+        neighborhood=data.neighborhood,
+        exact_address=data.exact_address,
+        status=ProfileStatus.DRAFT,
+    )
+    db.add(profile)
+    try:
+        db.commit()
+    except IntegrityError as exc:
+        db.rollback()
+        raise HTTPException(status_code=409, detail="Account or slug already exists") from exc
+    db.refresh(user)
+    db.refresh(profile)
+    profile_data = ProfileResponse.model_validate(profile).model_dump()
+    profile_data["status"] = profile.status.value
+    return {
+        "id": user.id,
+        "email": user.email,
+        "temporary_password": temporary_password,
+        "profile": profile_data,
+    }
+
+
+@router.get("/psychologists", response_model=list[ProfileResponse])
+def list_psychologists(
+    db: Session = Depends(get_db_session),
+    _: User = Depends(admin_required),
+) -> list[PsychologistProfile]:
+    return list(
+        db.scalars(select(PsychologistProfile).order_by(PsychologistProfile.id)).all()
+    )
+
+
+@router.get("/psychologists/{user_id}", response_model=ProfileResponse)
+def get_psychologist(
+    user_id: int,
+    db: Session = Depends(get_db_session),
+    _: User = Depends(admin_required),
+) -> PsychologistProfile:
+    profile = db.scalar(
+        select(PsychologistProfile).where(PsychologistProfile.user_id == user_id)
+    )
+    if profile is None:
+        raise HTTPException(status_code=404, detail="Profile not found")
+    return profile
+
+
+@router.patch("/psychologists/{user_id}", response_model=ProfileResponse)
+def update_psychologist(
+    user_id: int,
+    data: ProfileUpdateRequest,
+    db: Session = Depends(get_db_session),
+    _: User = Depends(admin_required),
+) -> PsychologistProfile:
+    profile = db.scalar(
+        select(PsychologistProfile).where(PsychologistProfile.user_id == user_id)
+    )
+    if profile is None:
+        raise HTTPException(status_code=404, detail="Profile not found")
+    for field, value in data.model_dump(exclude_unset=True).items():
+        setattr(profile, field, value)
+    try:
+        db.commit()
+    except IntegrityError as exc:
+        db.rollback()
+        raise HTTPException(status_code=409, detail="Slug is already in use") from exc
+    db.refresh(profile)
+    return profile
+
+
+@router.post("/psychologists/{user_id}/publish", response_model=ProfileResponse)
+def publish_psychologist(
+    user_id: int,
+    db: Session = Depends(get_db_session),
+    _: User = Depends(admin_required),
+) -> PsychologistProfile:
+    profile = db.scalar(
+        select(PsychologistProfile).where(PsychologistProfile.user_id == user_id)
+    )
+    if profile is None:
+        raise HTTPException(status_code=404, detail="Profile not found")
+    profile.status = ProfileStatus.PUBLISHED
+    db.commit()
+    db.refresh(profile)
+    return profile
