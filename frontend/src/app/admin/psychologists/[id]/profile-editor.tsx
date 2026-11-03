@@ -4,6 +4,8 @@ import { FormEvent, useEffect, useState } from "react";
 
 import { apiRequest } from "@/lib/api";
 
+import AdminSlotEditor from "@/features/schedule/admin-slot-editor";
+
 interface Profile {
   slug: string;
   display_name: string;
@@ -87,6 +89,7 @@ export default function ProfileEditor({ psychologistId }: { psychologistId: stri
           <button className="button field--wide" type="submit">Сохранить изменения</button>
         </form>
         {status && <p className="form__success" role="status">{status}</p>}
+        <AdminSlotEditor psychologistId={psychologistId} />
       </section>
     </main>
   );

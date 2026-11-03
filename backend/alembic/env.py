@@ -3,6 +3,7 @@ from logging.config import fileConfig
 from sqlalchemy import engine_from_config, pool
 
 import app.models.psychologist_profile
+import app.models.slot
 import app.models.user
 import app.models.user_session  # noqa: F401
 from alembic import context

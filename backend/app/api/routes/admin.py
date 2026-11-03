@@ -7,14 +7,17 @@ from sqlalchemy.orm import Session
 
 from app.db.session import get_db_session
 from app.models.psychologist_profile import ProfileStatus, PsychologistProfile
+from app.models.slot import Slot
 from app.models.user import User, UserRole
 from app.schemas.profile import (
     ProfileResponse,
     ProfileUpdateRequest,
     PsychologistInviteRequest,
 )
+from app.schemas.slot import SlotCreateRequest, SlotResponse, SlotUpdateRequest
 from app.security.passwords import hash_password
 from app.security.sessions import require_role
+from app.services.slots import create_slot, update_available_slot
 
 router = APIRouter(prefix="/admin", tags=["admin"])
 admin_required = require_role(UserRole.ADMIN)
@@ -132,3 +135,45 @@ def publish_psychologist(
     db.commit()
     db.refresh(profile)
     return profile
+
+
+@router.get(
+    "/psychologists/{user_id}/slots",
+    response_model=list[SlotResponse],
+)
+def list_psychologist_slots(
+    user_id: int,
+    db: Session = Depends(get_db_session),
+    _: User = Depends(admin_required),
+) -> list[Slot]:
+    return list(
+        db.scalars(
+            select(Slot)
+            .where(Slot.psychologist_id == user_id)
+            .order_by(Slot.starts_at)
+        ).all()
+    )
+
+
+@router.post(
+    "/psychologists/{user_id}/slots",
+    response_model=SlotResponse,
+    status_code=status.HTTP_201_CREATED,
+)
+def add_psychologist_slot(
+    user_id: int,
+    data: SlotCreateRequest,
+    db: Session = Depends(get_db_session),
+    _: User = Depends(admin_required),
+) -> Slot:
+    return create_slot(db, user_id, data)
+
+
+@router.patch("/slots/{slot_id}", response_model=SlotResponse)
+def edit_slot(
+    slot_id: int,
+    data: SlotUpdateRequest,
+    db: Session = Depends(get_db_session),
+    _: User = Depends(admin_required),
+) -> Slot:
+    return update_available_slot(db, slot_id, data)

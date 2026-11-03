@@ -95,12 +95,12 @@
 
 **Интерфейсы:** `GET /api/v1/psychologist/slots`; `POST /api/v1/psychologist/slots` с `{starts_at, ends_at, format}`; `PATCH /api/v1/psychologist/slots/{slot_id}`. Для администратора: `POST /api/v1/admin/psychologists/{id}/slots` и `PATCH /api/v1/admin/slots/{slot_id}`. Слот имеет статус `AVAILABLE`, `HELD`, `CONFIRMED` и целочисленную `version`.
 
-- [ ] Написать тесты `test_psychologist_sees_only_own_slots`, `test_psychologist_can_create_slot`, `test_admin_can_manage_available_slot`, `test_held_slot_cannot_be_edited`, `test_stale_slot_version_returns_conflict`.
-- [ ] Запустить `uv run --directory backend pytest tests/test_psychologist_slots.py -q`; ожидается отказ до реализации.
-- [ ] Добавить таблицу слотов и API, проверяющий владельца и `version`; изменение разрешать только для `AVAILABLE`.
-- [ ] Собрать кабинет расписания с добавлением/редактированием слотов; отображать удерживаемые интервалы как занятые/недоступные.
-- [ ] Повторить тесты и `pnpm --dir frontend exec playwright test --project=chromium`; ожидается отсутствие чужих слотов и отказ на редактирование удерживаемого слота.
-- [ ] Зафиксировать `feat(psychologist): manage availability`.
+- [x] Написать тесты `test_psychologist_sees_only_own_slots`, `test_psychologist_can_create_slot`, `test_admin_can_manage_available_slot`, `test_held_slot_cannot_be_edited`, `test_stale_slot_version_returns_conflict`.
+- [x] Запустить `uv run --directory backend pytest tests/test_psychologist_slots.py -q`; ожидается отказ до реализации.
+- [x] Добавить таблицу слотов и API, проверяющий владельца и `version`; изменение разрешать только для `AVAILABLE`.
+- [x] Собрать кабинет расписания с добавлением/редактированием слотов; отображать удерживаемые интервалы как занятые/недоступные.
+- [x] Повторить тесты и `pnpm --dir frontend exec playwright test --project=chromium`; ожидается отсутствие чужих слотов и отказ на редактирование удерживаемого слота.
+- [x] Зафиксировать `feat(psychologist): manage availability`.
 
 ### Задача 4 — US-CLIENT-01: клиент находит специалиста через SEO-каталог
 
