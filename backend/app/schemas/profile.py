@@ -1,6 +1,16 @@
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, EmailStr, Field
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    EmailStr,
+    Field,
+    computed_field,
+    field_validator,
+)
+
+from app.services.media import photo_url as build_photo_url
+from app.services.video import to_embed_url
 
 
 class PsychologistInviteRequest(BaseModel):
@@ -21,6 +31,16 @@ class ProfileUpdateRequest(BaseModel):
     formats: list[Literal["online", "offline"]] | None = None
     neighborhood: str | None = Field(default=None, min_length=1, max_length=160)
     exact_address: str | None = Field(default=None, min_length=1, max_length=500)
+    video_url: str | None = Field(default=None, max_length=500)
+
+    @field_validator("video_url")
+    @classmethod
+    def validate_video_url(cls, value: str | None) -> str | None:
+        if value is None or not value.strip():
+            return None
+        if to_embed_url(value) is None:
+            raise ValueError("Поддерживаются ссылки на YouTube, RuTube и VK Видео")
+        return value.strip()
 
 
 class ProfileResponse(BaseModel):
@@ -36,3 +56,10 @@ class ProfileResponse(BaseModel):
     neighborhood: str
     exact_address: str
     status: str
+    photo_path: str | None = Field(default=None, exclude=True)
+    video_url: str | None = None
+
+    @computed_field
+    @property
+    def photo_url(self) -> str | None:
+        return build_photo_url(self.photo_path)

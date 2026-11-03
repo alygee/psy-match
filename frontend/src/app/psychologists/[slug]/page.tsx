@@ -4,7 +4,8 @@ import { notFound } from "next/navigation";
 import { cache } from "react";
 
 import { fetchPsychologist } from "@/features/catalog/api";
-import { formatClock, formatLabels, formatList, formatPrice, groupByDay, initials } from "@/features/catalog/format";
+import { Avatar } from "@/features/catalog/avatar";
+import { formatClock, formatLabels, formatList, formatPrice, groupByDay } from "@/features/catalog/format";
 import { buildProfileMetadata } from "@/features/profile/metadata";
 import { siteUrl } from "@/lib/site";
 
@@ -30,7 +31,7 @@ export default async function PsychologistPage({ params }: { params: Params }) {
         <article className="profile__main">
           <Link className="back-link" href="/">← Все специалисты</Link>
           <div className="profile__head">
-            <div className="avatar avatar--large" aria-hidden="true">{initials(profile.display_name)}</div>
+            <Avatar large name={profile.display_name} photoUrl={profile.photo_url} />
             <h1>{profile.display_name}</h1>
           </div>
           <dl className="profile-facts">
@@ -40,6 +41,21 @@ export default async function PsychologistPage({ params }: { params: Params }) {
           </dl>
           <h2 className="profile__subhead">О специалисте</h2>
           <p className="profile-bio">{profile.bio}</p>
+          {profile.video_embed_url && (
+            <section className="profile-video" aria-labelledby="video-title">
+              <h2 className="profile__subhead" id="video-title">Видеознакомство</h2>
+              <div className="profile-video__frame">
+                <iframe
+                  allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
+                  allowFullScreen
+                  loading="lazy"
+                  referrerPolicy="strict-origin-when-cross-origin"
+                  src={profile.video_embed_url}
+                  title={`Видео: ${profile.display_name} о себе`}
+                />
+              </div>
+            </section>
+          )}
         </article>
 
         <aside className="profile-slots" aria-labelledby="slots-title">

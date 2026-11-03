@@ -9,6 +9,7 @@ x-backend-env: &backend-env
   SITE_URL: ${SITE_URL:?}
   TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN:-}
   TELEGRAM_CHAT_ID: ${TELEGRAM_CHAT_ID:-}
+  MEDIA_DIR: /app/media
 
 services:
   postgres:
@@ -44,6 +45,8 @@ services:
     image: psy-platform-backend:latest
     restart: unless-stopped
     environment: *backend-env
+    volumes:
+      - media-data:/app/media
     depends_on:
       migrate:
         condition: service_completed_successfully
@@ -97,5 +100,6 @@ services:
 
 volumes:
   postgres-data:
+  media-data:
   caddy-data:
   caddy-config:

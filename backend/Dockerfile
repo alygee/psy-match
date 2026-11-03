@@ -22,7 +22,7 @@ RUN uv sync --locked --no-dev --no-install-project
 COPY app ./app
 COPY alembic ./alembic
 COPY alembic.ini ./
-RUN useradd --system --uid 10001 app && chown -R app /app
+RUN useradd --system --uid 10001 app && mkdir -p /app/media && chown -R app /app
 USER app
 EXPOSE 8000
 # Журнал запросов ведёт Caddy с маскировкой токенов; uvicorn писал бы их открыто.

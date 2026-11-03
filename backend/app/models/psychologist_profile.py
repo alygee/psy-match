@@ -24,6 +24,8 @@ class PsychologistProfile(Base):
     formats: Mapped[list[str]] = mapped_column(JSON)
     neighborhood: Mapped[str] = mapped_column(String(160))
     exact_address: Mapped[str] = mapped_column(String(500))
+    photo_path: Mapped[str | None] = mapped_column(String(200), nullable=True, default=None)
+    video_url: Mapped[str | None] = mapped_column(String(500), nullable=True, default=None)
     status: Mapped[ProfileStatus] = mapped_column(
         SqlEnum(ProfileStatus, native_enum=False, values_callable=lambda items: [item.value for item in items]), default=ProfileStatus.DRAFT
     )

@@ -3,7 +3,9 @@
 import Link from "next/link";
 import { FormEvent, useEffect, useState } from "react";
 
+import { formatSlotRange } from "@/features/catalog/format";
 import { apiRequest } from "@/lib/api";
+import { openNativePicker } from "@/lib/show-picker";
 
 interface ScheduleSlot {
   id: number;
@@ -32,17 +34,6 @@ function asMoscowInput(value: string): string {
 function asUtcIso(value: FormDataEntryValue | null): string {
   if (typeof value !== "string") return "";
   return new Date(`${value}:00+03:00`).toISOString();
-}
-
-function displayTime(value: string): string {
-  return new Intl.DateTimeFormat("ru-RU", {
-    timeZone: "Europe/Moscow",
-    day: "numeric",
-    month: "short",
-    year: "numeric",
-    hour: "2-digit",
-    minute: "2-digit",
-  }).format(new Date(value));
 }
 
 const statusLabels: Record<ScheduleSlot["status"], string> = {
@@ -134,8 +125,8 @@ export default function PsychologistSchedulePage() {
         </button>
         {showForm && (
           <form className="form form--grid slot-form" onSubmit={saveSlot}>
-            <label className="field">Начало<input defaultValue={editingSlot ? asMoscowInput(editingSlot.starts_at) : ""} name="starts_at" required type="datetime-local" /></label>
-            <label className="field">Окончание<input defaultValue={editingSlot ? asMoscowInput(editingSlot.ends_at) : ""} name="ends_at" required type="datetime-local" /></label>
+            <label className="field">Начало<input defaultValue={editingSlot ? asMoscowInput(editingSlot.starts_at) : ""} name="starts_at" onClick={openNativePicker} required type="datetime-local" /></label>
+            <label className="field">Окончание<input defaultValue={editingSlot ? asMoscowInput(editingSlot.ends_at) : ""} name="ends_at" onClick={openNativePicker} required type="datetime-local" /></label>
             <label className="field">Формат консультации
               <select defaultValue={editingSlot?.format ?? "online"} name="format">
                 <option value="online">Онлайн</option>
@@ -156,7 +147,7 @@ export default function PsychologistSchedulePage() {
           {slots.map((slot) => (
             <article className="schedule-row" key={slot.id}>
               <div>
-                <h3>{displayTime(slot.starts_at)} — {new Intl.DateTimeFormat("ru-RU", { timeZone: "Europe/Moscow", hour: "2-digit", minute: "2-digit" }).format(new Date(slot.ends_at))}</h3>
+                <h3>{formatSlotRange(slot.starts_at, slot.ends_at)}</h3>
                 <p>{slot.format === "online" ? "Онлайн" : "Очно"} · {statusLabels[slot.status]}</p>
               </div>
               {slot.status === "available" && (

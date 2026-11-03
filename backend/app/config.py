@@ -9,6 +9,8 @@ class Settings(BaseSettings):
     database_url: str = "postgresql+psycopg://psychology:psychology@localhost:5432/psychology"
     environment: str = "development"
     site_url: str = "http://localhost:3000"
+    # Каталог загруженных фото; на production — отдельный volume.
+    media_dir: str = "media"
     # Секреты Telegram задаются только через окружение.
     telegram_bot_token: str = ""
     telegram_chat_id: str = ""

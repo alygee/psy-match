@@ -2,7 +2,9 @@
 
 import { FormEvent, useEffect, useState } from "react";
 
+import { formatSlotRange } from "@/features/catalog/format";
 import { apiRequest } from "@/lib/api";
+import { openNativePicker } from "@/lib/show-picker";
 
 interface Slot {
   id: number;
@@ -25,12 +27,6 @@ function toMoscowInput(value: string): string {
 
 function toUtcIso(value: FormDataEntryValue | null): string {
   return typeof value === "string" ? new Date(`${value}:00+03:00`).toISOString() : "";
-}
-
-function formatSlot(value: string): string {
-  return new Intl.DateTimeFormat("ru-RU", {
-    timeZone: "Europe/Moscow", dateStyle: "medium", timeStyle: "short",
-  }).format(new Date(value));
 }
 
 export default function AdminSlotEditor({ psychologistId }: { psychologistId: string }) {
@@ -93,8 +89,8 @@ export default function AdminSlotEditor({ psychologistId }: { psychologistId: st
       <button className="button button--secondary" onClick={() => { setEditingId(null); setFormOpen(true); }} type="button">Добавить интервал</button>
       {formOpen && (
         <form className="form form--grid slot-form" onSubmit={saveSlot}>
-          <label className="field">Начало<input defaultValue={editing ? toMoscowInput(editing.starts_at) : ""} name="starts_at" required type="datetime-local" /></label>
-          <label className="field">Окончание<input defaultValue={editing ? toMoscowInput(editing.ends_at) : ""} name="ends_at" required type="datetime-local" /></label>
+          <label className="field">Начало<input defaultValue={editing ? toMoscowInput(editing.starts_at) : ""} name="starts_at" onClick={openNativePicker} required type="datetime-local" /></label>
+          <label className="field">Окончание<input defaultValue={editing ? toMoscowInput(editing.ends_at) : ""} name="ends_at" onClick={openNativePicker} required type="datetime-local" /></label>
           <label className="field">Формат консультации<select defaultValue={editing?.format ?? "online"} name="format"><option value="online">Онлайн</option><option value="offline">Очно</option></select></label>
           <button className="button field--wide" type="submit">{editing ? "Сохранить изменения" : "Сохранить интервал"}</button>
         </form>
@@ -103,7 +99,7 @@ export default function AdminSlotEditor({ psychologistId }: { psychologistId: st
       {!loading && slots.map((slot) => (
         <article className="schedule-row" key={slot.id}>
           <div>
-            <h3>{formatSlot(slot.starts_at)} — {formatSlot(slot.ends_at)}</h3>
+            <h3>{formatSlotRange(slot.starts_at, slot.ends_at)}</h3>
             <p>{slot.format === "online" ? "Онлайн" : "Очно"} · {slot.status === "available" ? "Доступно" : slot.status === "held" ? "Временно удерживается" : "Подтверждено"}</p>
           </div>
           {slot.status === "available" && <button className="button button--secondary" onClick={() => { setEditingId(slot.id); setFormOpen(true); }} type="button">Изменить</button>}

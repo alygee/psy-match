@@ -9,6 +9,8 @@ const profile = {
   price_rub: 3500,
   formats: ["online" as const, "offline" as const],
   neighborhood: "Центр, м. Кремлёвская",
+  photo_url: null,
+  video_embed_url: null,
   next_available_at: null,
   slots: [],
 };

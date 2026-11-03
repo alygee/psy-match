@@ -1,0 +1,14 @@
+- generic [active] [ref=f9e1]:
+  - link "Перейти к содержанию" [ref=f9e2] [cursor=pointer]:
+    - /url: "#content"
+  - banner [ref=f9e3]:
+    - link "Психологи Казани" [ref=f9e4] [cursor=pointer]:
+      - /url: /
+    - navigation "Основная навигация" [ref=f9e6]:
+      - link "Специалисты" [ref=f9e7] [cursor=pointer]:
+        - /url: /
+      - link "Вход для психологов" [ref=f9e8] [cursor=pointer]:
+        - /url: /login
+  - main [ref=f9e10]:
+    - paragraph [ref=f9e12]: Загружаем профиль…
+  - button "Open Next.js Dev Tools" [ref=f9e18] [cursor=pointer]

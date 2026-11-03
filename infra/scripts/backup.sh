@@ -17,5 +17,10 @@ $COMPOSE exec -T postgres sh -c 'pg_dump -U "$POSTGRES_USER" -d "$POSTGRES_DB" -
 $COMPOSE exec -T postgres pg_restore --list < "$FILE" > /dev/null
 echo "backup: $FILE ($(wc -c < "$FILE") bytes)"
 
+# Фото психологов (volume media-data).
+MEDIA_FILE="$DIR/media-$STAMP.tar.gz"
+$COMPOSE exec -T backend tar -czf - -C /app/media . > "$MEDIA_FILE"
+echo "backup: $MEDIA_FILE ($(wc -c < "$MEDIA_FILE") bytes)"
+
 # Удалить локальные копии старше 14 дней.
-find "$DIR" -name 'psychology-*.dump' -mtime +14 -delete
+find "$DIR" \( -name 'psychology-*.dump' -o -name 'media-*.tar.gz' \) -mtime +14 -delete

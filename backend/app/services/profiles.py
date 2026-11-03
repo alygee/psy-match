@@ -10,6 +10,8 @@ from app.schemas.public import (
     PublicPsychologistSummary,
     PublicSlot,
 )
+from app.services.media import photo_url
+from app.services.video import to_embed_url
 
 
 def available_slots(
@@ -58,6 +60,8 @@ def _summary(profile: PsychologistProfile, next_slot: Slot | None) -> dict[str, 
         "price_rub": profile.price_rub,
         "formats": profile.formats,
         "neighborhood": profile.neighborhood,
+        "photo_url": photo_url(profile.photo_path),
+        "video_embed_url": to_embed_url(profile.video_url) if profile.video_url else None,
         "next_available_at": as_utc(next_slot.starts_at) if next_slot else None,
     }
 

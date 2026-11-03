@@ -30,3 +30,4 @@ postgres-data/
 .obsidian/
 frontend/test-results/
 frontend/playwright-report/
+media/

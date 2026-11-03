@@ -21,6 +21,8 @@ class PublicPsychologistSummary(BaseModel):
     price_rub: int
     formats: list[str]
     neighborhood: str
+    photo_url: str | None = None
+    video_embed_url: str | None = None
     next_available_at: datetime | None
 
 

@@ -14,6 +14,8 @@ export type PublicPsychologist = {
   price_rub: number;
   formats: SlotFormat[];
   neighborhood: string;
+  photo_url: string | null;
+  video_embed_url: string | null;
   next_available_at: string | null;
 };
 

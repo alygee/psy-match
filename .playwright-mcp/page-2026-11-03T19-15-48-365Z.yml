@@ -1,0 +1,135 @@
+- generic [active] [ref=f5e1]:
+  - link "Перейти к содержанию" [ref=f5e2] [cursor=pointer]:
+    - /url: "#content"
+  - banner [ref=f5e3]:
+    - link "Психологи Казани" [ref=f5e4] [cursor=pointer]:
+      - /url: /
+    - navigation "Основная навигация" [ref=f5e6]:
+      - link "Специалисты" [ref=f5e7] [cursor=pointer]:
+        - /url: /
+      - link "Вход для психологов" [ref=f5e8] [cursor=pointer]:
+        - /url: /login
+  - main [ref=f5e10]:
+    - generic [ref=f5e11]:
+      - article [ref=f5e12]:
+        - link "← Все специалисты" [ref=f5e13] [cursor=pointer]:
+          - /url: /
+        - generic [ref=f5e14]:
+          - generic [aria-hidden] [ref=f5e15]: АГ
+          - heading "Анна Галиева" [level=1] [ref=f5e16]
+        - generic [ref=f5e17]:
+          - generic [ref=f5e18]:
+            - term [ref=f5e19]: Стоимость сессии
+            - definition [ref=f5e20]: 3 500 ₽
+          - generic [ref=f5e21]:
+            - term [ref=f5e22]: Формат
+            - definition [ref=f5e23]: Онлайн · Очно
+          - generic [ref=f5e24]:
+            - term [ref=f5e25]: Район
+            - definition [ref=f5e26]: Вахитовский район
+        - heading "О специалисте" [level=2] [ref=f5e27]
+        - paragraph [ref=f5e28]: "Клинический психолог, 9 лет практики. Работаю с тревогой, выгоранием и сложностями в отношениях. Использую когнитивно-поведенческий подход: вместе разбираем, что происходит, и пробуем конкретные шаги."
+      - complementary [ref=f5e29]:
+        - heading "Записаться" [level=2] [ref=f5e30]
+        - paragraph [ref=f5e31]: Выберите время — оно закрепится за вами, пока психолог подтверждает запрос. Время московское (как в Казани).
+        - generic [ref=f5e32]:
+          - heading "среда, 4 ноября" [level=3] [ref=f5e33]
+          - list [ref=f5e34]:
+            - listitem [ref=f5e35]:
+              - link "Записаться на среда, 4 ноября, 19:00, Онлайн" [ref=f5e36] [cursor=pointer]:
+                - /url: /requests/new?psychologist=anna-galieva&slot=5
+                - strong [ref=f5e37]: 19:00
+                - generic [ref=f5e38]: Онлайн
+        - generic [ref=f5e39]:
+          - heading "четверг, 5 ноября" [level=3] [ref=f5e40]
+          - list [ref=f5e41]:
+            - listitem [ref=f5e42]:
+              - link "Записаться на четверг, 5 ноября, 10:00, Онлайн" [ref=f5e43] [cursor=pointer]:
+                - /url: /requests/new?psychologist=anna-galieva&slot=6
+                - strong [ref=f5e44]: 10:00
+                - generic [ref=f5e45]: Онлайн
+            - listitem [ref=f5e46]:
+              - link "Записаться на четверг, 5 ноября, 13:00, Очно" [ref=f5e47] [cursor=pointer]:
+                - /url: /requests/new?psychologist=anna-galieva&slot=7
+                - strong [ref=f5e48]: 13:00
+                - generic [ref=f5e49]: Очно
+            - listitem [ref=f5e50]:
+              - link "Записаться на четверг, 5 ноября, 17:00, Очно" [ref=f5e51] [cursor=pointer]:
+                - /url: /requests/new?psychologist=anna-galieva&slot=8
+                - strong [ref=f5e52]: 17:00
+                - generic [ref=f5e53]: Очно
+            - listitem [ref=f5e54]:
+              - link "Записаться на четверг, 5 ноября, 19:00, Очно" [ref=f5e55] [cursor=pointer]:
+                - /url: /requests/new?psychologist=anna-galieva&slot=9
+                - strong [ref=f5e56]: 19:00
+                - generic [ref=f5e57]: Очно
+        - generic [ref=f5e58]:
+          - heading "пятница, 6 ноября" [level=3] [ref=f5e59]
+          - list [ref=f5e60]:
+            - listitem [ref=f5e61]:
+              - link "Записаться на пятница, 6 ноября, 10:00, Очно" [ref=f5e62] [cursor=pointer]:
+                - /url: /requests/new?psychologist=anna-galieva&slot=10
+                - strong [ref=f5e63]: 10:00
+                - generic [ref=f5e64]: Очно
+            - listitem [ref=f5e65]:
+              - link "Записаться на пятница, 6 ноября, 13:00, Онлайн" [ref=f5e66] [cursor=pointer]:
+                - /url: /requests/new?psychologist=anna-galieva&slot=11
+                - strong [ref=f5e67]: 13:00
+                - generic [ref=f5e68]: Онлайн
+            - listitem [ref=f5e69]:
+              - link "Записаться на пятница, 6 ноября, 17:00, Онлайн" [ref=f5e70] [cursor=pointer]:
+                - /url: /requests/new?psychologist=anna-galieva&slot=12
+                - strong [ref=f5e71]: 17:00
+                - generic [ref=f5e72]: Онлайн
+            - listitem [ref=f5e73]:
+              - link "Записаться на пятница, 6 ноября, 19:00, Онлайн" [ref=f5e74] [cursor=pointer]:
+                - /url: /requests/new?psychologist=anna-galieva&slot=13
+                - strong [ref=f5e75]: 19:00
+                - generic [ref=f5e76]: Онлайн
+        - generic [ref=f5e77]:
+          - heading "суббота, 7 ноября" [level=3] [ref=f5e78]
+          - list [ref=f5e79]:
+            - listitem [ref=f5e80]:
+              - link "Записаться на суббота, 7 ноября, 10:00, Онлайн" [ref=f5e81] [cursor=pointer]:
+                - /url: /requests/new?psychologist=anna-galieva&slot=14
+                - strong [ref=f5e82]: 10:00
+                - generic [ref=f5e83]: Онлайн
+            - listitem [ref=f5e84]:
+              - link "Записаться на суббота, 7 ноября, 13:00, Очно" [ref=f5e85] [cursor=pointer]:
+                - /url: /requests/new?psychologist=anna-galieva&slot=15
+                - strong [ref=f5e86]: 13:00
+                - generic [ref=f5e87]: Очно
+            - listitem [ref=f5e88]:
+              - link "Записаться на суббота, 7 ноября, 17:00, Очно" [ref=f5e89] [cursor=pointer]:
+                - /url: /requests/new?psychologist=anna-galieva&slot=16
+                - strong [ref=f5e90]: 17:00
+                - generic [ref=f5e91]: Очно
+            - listitem [ref=f5e92]:
+              - link "Записаться на суббота, 7 ноября, 19:00, Очно" [ref=f5e93] [cursor=pointer]:
+                - /url: /requests/new?psychologist=anna-galieva&slot=17
+                - strong [ref=f5e94]: 19:00
+                - generic [ref=f5e95]: Очно
+        - generic [ref=f5e96]:
+          - heading "воскресенье, 8 ноября" [level=3] [ref=f5e97]
+          - list [ref=f5e98]:
+            - listitem [ref=f5e99]:
+              - link "Записаться на воскресенье, 8 ноября, 10:00, Очно" [ref=f5e100] [cursor=pointer]:
+                - /url: /requests/new?psychologist=anna-galieva&slot=18
+                - strong [ref=f5e101]: 10:00
+                - generic [ref=f5e102]: Очно
+            - listitem [ref=f5e103]:
+              - link "Записаться на воскресенье, 8 ноября, 13:00, Онлайн" [ref=f5e104] [cursor=pointer]:
+                - /url: /requests/new?psychologist=anna-galieva&slot=19
+                - strong [ref=f5e105]: 13:00
+                - generic [ref=f5e106]: Онлайн
+            - listitem [ref=f5e107]:
+              - link "Записаться на воскресенье, 8 ноября, 17:00, Онлайн" [ref=f5e108] [cursor=pointer]:
+                - /url: /requests/new?psychologist=anna-galieva&slot=20
+                - strong [ref=f5e109]: 17:00
+                - generic [ref=f5e110]: Онлайн
+            - listitem [ref=f5e111]:
+              - link "Записаться на воскресенье, 8 ноября, 19:00, Онлайн" [ref=f5e112] [cursor=pointer]:
+                - /url: /requests/new?psychologist=anna-galieva&slot=21
+                - strong [ref=f5e113]: 19:00
+                - generic [ref=f5e114]: Онлайн
+  - button "Open Next.js Dev Tools" [ref=f5e120] [cursor=pointer]

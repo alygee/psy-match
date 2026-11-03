@@ -1,18 +1,20 @@
 import Link from "next/link";
 
-import { formatLabels, formatPrice, formatSlotTime, initials } from "./format";
+import { Avatar } from "./avatar";
+import { formatLabels, formatPrice, formatSlotTime } from "./format";
 import type { PublicPsychologist } from "./types";
 
 export function PsychologistCard({ psychologist }: { psychologist: PublicPsychologist }) {
   const href = `/psychologists/${psychologist.slug}`;
   return (
     <article className="psy-card">
-      <div className="avatar" aria-hidden="true">{initials(psychologist.display_name)}</div>
+      <Avatar name={psychologist.display_name} photoUrl={psychologist.photo_url} />
       <div className="psy-card__body">
         <h2>
           <Link href={href}>{psychologist.display_name}</Link>
         </h2>
         <ul className="tags" aria-label="Условия">
+          {psychologist.video_embed_url ? <li className="tags__video">Есть видео</li> : null}
           {psychologist.formats.map((format) => <li key={format}>{formatLabels[format]}</li>)}
           <li>{psychologist.neighborhood}</li>
         </ul>

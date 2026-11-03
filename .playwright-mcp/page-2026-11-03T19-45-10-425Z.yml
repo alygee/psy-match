@@ -1,0 +1,76 @@
+- generic [active] [ref=f1e1]:
+  - link "Перейти к содержанию" [ref=f1e2] [cursor=pointer]:
+    - /url: "#content"
+  - banner [ref=f1e3]:
+    - link "Психологи Казани" [ref=f1e4] [cursor=pointer]:
+      - /url: /
+    - navigation "Основная навигация" [ref=f1e6]:
+      - link "Специалисты" [ref=f1e7] [cursor=pointer]:
+        - /url: /
+      - link "Вход для психологов" [ref=f1e8] [cursor=pointer]:
+        - /url: /login
+  - main [ref=f1e10]:
+    - generic [ref=f1e11]:
+      - heading "Психологическая платформа в Казани" [level=1] [ref=f1e12]
+      - list "Как записаться" [ref=f1e13]:
+        - listitem [ref=f1e14]: Выберите специалиста
+        - listitem [ref=f1e15]: Отметьте удобное время
+        - listitem [ref=f1e16]: Оставьте имя и контакт — без регистрации
+    - generic [ref=f1e17]:
+      - group "Формат встречи" [ref=f1e18]:
+        - generic [ref=f1e20] [cursor=pointer]:
+          - radio "Любой формат" [checked] [ref=f1e21]
+          - generic [ref=f1e22]: Любой формат
+        - generic [ref=f1e23] [cursor=pointer]:
+          - radio "Онлайн" [ref=f1e24]
+          - generic [ref=f1e25]: Онлайн
+        - generic [ref=f1e26] [cursor=pointer]:
+          - radio "Очно" [ref=f1e27]
+          - generic [ref=f1e28]: Очно
+      - generic [ref=f1e29]:
+        - generic [ref=f1e30]: Дата
+        - textbox "Дата" [ref=f1e31]:
+          - /placeholder: дд.мм.гггг
+          - text: 05.11.2026
+      - button "Найти" [ref=f1e32] [cursor=pointer]
+      - link "Сбросить" [ref=f1e33] [cursor=pointer]:
+        - /url: /
+    - paragraph [ref=f1e34]: "Найдено специалистов: 2"
+    - region "Психологи" [ref=f1e35]:
+      - article [ref=f1e36]:
+        - generic [ref=f1e37]:
+          - heading [level=2] [ref=f1e38]:
+            - link "Анна Галиева" [ref=f1e39] [cursor=pointer]:
+              - /url: /psychologists/anna-galieva
+          - list "Условия" [ref=f1e40]:
+            - listitem [ref=f1e41]: Есть видео
+            - listitem [ref=f1e42]: Онлайн
+            - listitem [ref=f1e43]: Очно
+            - listitem [ref=f1e44]: Вахитовский район
+          - paragraph [ref=f1e45]: "Клинический психолог, 9 лет практики. Работаю с тревогой, выгоранием и сложностями в отношениях. Использую когнитивно-поведенческий подход: вместе разбираем, что происходит, и пробуем конкретные шаги."
+        - generic [ref=f1e46]:
+          - paragraph [ref=f1e47]: 3 500 ₽ за сессию
+          - paragraph [ref=f1e48]:
+            - generic [ref=f1e49]: Ближайшее окно
+            - text: 05.11.2026, 10:00
+          - link "Выбрать время" [ref=f1e50] [cursor=pointer]:
+            - /url: /psychologists/anna-galieva
+      - article [ref=f1e51]:
+        - generic [aria-hidden] [ref=f1e52]: ИС
+        - generic [ref=f1e53]:
+          - heading [level=2] [ref=f1e54]:
+            - link "Ильнур Сафин" [ref=f1e55] [cursor=pointer]:
+              - /url: /psychologists/ilnur-safin
+          - list "Условия" [ref=f1e56]:
+            - listitem [ref=f1e57]: Онлайн
+            - listitem [ref=f1e58]: Ново-Савиновский район
+          - paragraph [ref=f1e59]: "Помогаю пережить кризисы и перемены: переезд, развод, смену работы. Говорим в спокойном темпе, без оценок и готовых рецептов."
+        - generic [ref=f1e60]:
+          - paragraph [ref=f1e61]: 2 800 ₽ за сессию
+          - paragraph [ref=f1e62]:
+            - generic [ref=f1e63]: Ближайшее окно
+            - text: 05.11.2026, 13:00
+          - link "Выбрать время" [ref=f1e64] [cursor=pointer]:
+            - /url: /psychologists/ilnur-safin
+  - button "Open Next.js Dev Tools" [ref=f1e70] [cursor=pointer]
+  - alert [ref=f1e74]

@@ -18,6 +18,9 @@ export function buildProfileMetadata(profile: PublicPsychologist, siteUrl: strin
     title,
     description,
     alternates: { canonical: url },
-    openGraph: { title, description, url, type: "profile", locale: "ru_RU" },
+    openGraph: {
+      title, description, url, type: "profile", locale: "ru_RU",
+      ...(profile.photo_url ? { images: [{ url: `${siteUrl}${profile.photo_url}`, alt: profile.display_name }] } : {}),
+    },
   };
 }

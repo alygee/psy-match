@@ -1,6 +1,6 @@
 import secrets
 
-from fastapi import APIRouter, Depends, HTTPException, Query, status
+from fastapi import APIRouter, Depends, File, HTTPException, Query, UploadFile, status
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
@@ -20,7 +20,7 @@ from app.schemas.profile import (
 from app.schemas.slot import SlotCreateRequest, SlotResponse, SlotUpdateRequest
 from app.security.passwords import hash_password
 from app.security.sessions import require_role
-from app.services import admin_requests, booking_actions
+from app.services import admin_requests, booking_actions, media
 from app.services.slots import create_slot, update_available_slot
 
 router = APIRouter(prefix="/admin", tags=["admin"])
@@ -120,6 +120,47 @@ def update_psychologist(
     except IntegrityError as exc:
         db.rollback()
         raise HTTPException(status_code=409, detail="Slug is already in use") from exc
+    db.refresh(profile)
+    return profile
+
+
+def _profile_or_404(db: Session, user_id: int) -> PsychologistProfile:
+    profile = db.scalar(select(PsychologistProfile).where(PsychologistProfile.user_id == user_id))
+    if profile is None:
+        raise HTTPException(status_code=404, detail="Profile not found")
+    return profile
+
+
+@router.post("/psychologists/{user_id}/photo", response_model=ProfileResponse)
+def upload_psychologist_photo(
+    user_id: int,
+    file: UploadFile = File(...),
+    db: Session = Depends(get_db_session),
+    _: User = Depends(admin_required),
+) -> PsychologistProfile:
+    profile = _profile_or_404(db, user_id)
+    data = file.file.read(media.MAX_UPLOAD_BYTES + 1)
+    try:
+        relative = media.save_photo(data)
+    except media.InvalidImageError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    previous, profile.photo_path = profile.photo_path, relative
+    db.commit()
+    media.delete_photo(previous)
+    db.refresh(profile)
+    return profile
+
+
+@router.delete("/psychologists/{user_id}/photo", response_model=ProfileResponse)
+def delete_psychologist_photo(
+    user_id: int,
+    db: Session = Depends(get_db_session),
+    _: User = Depends(admin_required),
+) -> PsychologistProfile:
+    profile = _profile_or_404(db, user_id)
+    previous, profile.photo_path = profile.photo_path, None
+    db.commit()
+    media.delete_photo(previous)
     db.refresh(profile)
     return profile
 
