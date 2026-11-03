@@ -1,0 +1,31 @@
+# JavaScript / pnpm
+node_modules/
+.pnpm-store/
+.next/
+out/
+coverage/
+
+# Python
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Environment and secrets
+.env
+.env.*
+!.env.example
+
+# Local services / generated artifacts
+postgres-data/
+*.log
+.DS_Store
+
+# Local editor/session files
+.obsidian/workspace.json
+.superpowers/
+.obsidian/
+frontend/test-results/
+frontend/playwright-report/
