@@ -2,19 +2,19 @@
 
 **Состояние на:** 3 ноября 2026 года  
 **Рабочая ветка:** `codex/mvp-implementation`  
-**Последний коммит:** `feat(booking): cancel and reschedule appointments`  
+**Последний коммит:** `feat(admin): notify booking events in Telegram`  
 **Рабочее дерево:** чистое.  
-**Следующий шаг:** Task 9 — US-ADMIN-02, Telegram-уведомления и список заявок для администратора.
+**Следующий шаг:** Task 10 — US-OPS-01, подготовка production и запуск. Отдельно — ручная проверка Telegram с тестовым ботом, когда пользователь задаст секреты.
 
 ## Как продолжить
 
 1. Откройте этот документ, затем [план реализации](superpowers/plans/2026-11-03-mvp-user-story-implementation.md), [спецификацию](superpowers/specs/2026-11-03-mvp-platform-design.md) и [User Story Map](USER-STORY-MAP.md).
-2. Начните с Task 9 в плане. Пользователь одобрил план, pnpm и выбранный стек; ранее он разрешил выполнять необходимые команды самостоятельно.
-3. Сначала напишите проверки из Task 9 и убедитесь, что они падают, затем реализуйте доставку outbox в Telegram и admin-список заявок.
-4. После реализации обновите чекбоксы плана, `PROJECT.md`, `LOG.md` и этот handoff. Сохраните результат коммитом `feat(admin): notify booking events in Telegram`.
+2. Начните с Task 10 в плане. Пользователь одобрил план, pnpm и выбранный стек; ранее он разрешил выполнять необходимые команды самостоятельно.
+3. Для кода Task 10 (readiness/liveness, закрытие OpenAPI на production, cookies) сначала напишите падающие проверки; runbook и инфраструктуру (Caddy/TLS) проверяйте `docker compose config` и ручным smoke-check.
+4. После реализации обновите чекбоксы плана, `PROJECT.md`, `LOG.md` и этот handoff. Сохраните результат отдельными осмысленными коммитами (например, `feat(ops): ...`, `docs(ops): runbook`).
 5. Не начинайте следующую историю автоматически, если пользователь попросит остановиться на конкретной границе.
 
-**Task 9 ещё не начиналась.** Outbox уже есть: модель `app/models/admin_notification.py` (таблица `admin_notifications`: `request_id`, `event`, `created_at`, `sent_at`), события пишет `transitions.record()` в той же транзакции, что и переход. План называет файл `notification_outbox.py` и события в верхнем регистре — используйте существующую таблицу и значения `transitions.Event` (`request_created`, `psychologist_confirmed`, `client_confirmed`, `cancelled`, `reschedule_requested` и др.), добавив поля попыток/ошибки доставки миграцией `0007`. Секретов Telegram (bot token, chat ID) пока нет — их нужно запросить у пользователя для ручной проверки.
+**Task 10 ещё не начиналась.** Многие пункты Task 10 требуют решений пользователя (российский хостинг и регион, бюджет, домен, юридическая проверка, ответственный администратор на окно 08:00–20:00) — их нужно запросить, а не выбирать самостоятельно. Если пользователь параллельно держит свой `next dev` на порту 3000, Playwright не сможет поднять второй dev-сервер (Next.js запрещает два dev-сервера в одной папке) — попросите его остановить, не завершайте чужой процесс.
 
 ## Цель продукта и рамки MVP
 
@@ -98,12 +98,21 @@
 - Адрес и ссылка на встречу видны клиенту в статусах `confirmed` и `reschedule_requested`.
 - Миграция `0006_cancel_reschedule`. Второй тест гонки (`test_two_concurrent_reschedules_only_hold_target_once`) проходит на PostgreSQL.
 
-## Следующая история: Task 9 — US-ADMIN-02
+### Task 9 — US-ADMIN-02 (`feat(admin): notify booking events in Telegram`)
 
-- Worker `uv run python -m app.jobs.deliver_notifications`: берёт неотправленные события, шлёт нейтральный текст в Telegram (без имени, контакта и id заявки; ссылка на общий защищённый список), отмечает `sent_at`, считает попытки и хранит ошибку; повторный запуск не дублирует уже отправленное.
-- Bot token и chat ID — только из окружения (`.env.example`, `infra/compose.yaml`); в тестах — мок Telegram API.
-- `GET /api/v1/admin/booking-requests` с фильтром по статусу и признаком сбоя доставки; страница `/admin/requests` (закрыта от индексации через `admin/layout.tsx`). Администратору здесь нужны имя и контакт клиента — он связывается с клиентом вручную; отсюда же он может отменить запись (эндпоинт уже есть).
-- `POST /api/v1/admin/notifications/test` — тестовый сигнал без данных клиентов.
+- Outbox `admin_notifications` дополнен `attempts`, `last_attempt_at`, `last_error` (миграция `0007_notification_delivery`).
+- `app/services/notifications.py`: `deliver_pending` захватывает событие условным UPDATE по `attempts`, шлёт `render_message(event, admin_url)` (нейтральный текст + ссылка на `/admin/requests`), отмечает `sent_at`; повторы с паузой `5 мин · 2^(n-1)`, максимум 1 ч, `MAX_ATTEMPTS = 10`. Доставка «не менее одного раза».
+- `app/integrations/telegram.py`: `TelegramClient` на `httpx2` (тот же клиент использует Starlette), `TelegramError` без токена; `get_telegram_sender()` возвращает `None`, если секреты не заданы. `app/jobs/deliver_notifications.py` — CLI worker.
+- `app/config.py`: `site_url`, `telegram_bot_token`, `telegram_chat_id`. В `infra/compose.yaml` — переменные для backend и сервис `jobs` (цикл раз в минуту: `expire_requests` + `deliver_notifications`).
+- Admin: `GET /api/v1/admin/booking-requests?status=` (`app/services/admin_requests.py`, с контактом клиента и `notification_failed`), `POST /api/v1/admin/notifications/test`. Страница `/admin/requests`, ссылки между «Психологи» и «Заявки».
+- Ручная проверка с настоящим ботом не выполнена — нет секретов (единственный открытый пункт Task 9 в плане).
+
+## Следующая история: Task 10 — US-OPS-01
+
+- `docs/OPERATIONS-RUNBOOK.md`: переменные окружения, создание администратора, миграции, backup/restore PostgreSQL, Telegram, задачи `jobs`, проверка доступности, остановка/восстановление.
+- Readiness/liveness (например, `/api/v1/health/live` и `/api/v1/health/ready` с проверкой БД), отключение `/docs` и `/openapi.json` на production (`ENVIRONMENT=production`), `Secure` cookies на production.
+- `infra/Caddyfile`: TLS, проксирование `/api/v1` same-origin, `X-Robots-Tag: noindex` для preview/staging.
+- Требуют решения пользователя: хостинг в РФ и регион, бюджет, домен, юрист (тексты согласия и политики ПДн — в форме заявки согласия пока нет), ответственный администратор.
 
 ## Стек и команды
 
@@ -116,17 +125,17 @@
 
 ## Последние проверки и ограничения
 
-На последнем прогоне после US-CLIENT-04/US-PSY-03:
+На последнем прогоне после US-ADMIN-02:
 
-- `pytest`: 77 passed (плюс два теста гонок на PostgreSQL 17).
+- `pytest`: 88 passed (плюс два теста гонок на PostgreSQL 17).
 - Vitest: 7 passed.
-- Playwright: 27 passed.
+- Playwright: 29 passed.
 - Ruff, ESLint и `tsc --noEmit` прошли.
 - Next.js production build прошёл.
 - Alembic сообщил `No new upgrade operations detected`.
 - Docker Compose config валиден.
 
-Основные backend-тесты выполняются на SQLite; гонка захвата слота и миграции `0001–0006` проверены также на PostgreSQL 17 из `infra/compose.yaml`. Тест гонки удаляет таблицы, но не `alembic_version`, поэтому для него используйте отдельную базу: `TEST_DATABASE_URL=postgresql+psycopg://psychology:psychology@localhost:5432/agregator_race uv run --directory backend pytest -k concurrent`, а `agregator_test` — для проверки миграций.
+Основные backend-тесты выполняются на SQLite; гонка захвата слота и миграции `0001–0007` проверены также на PostgreSQL 17 из `infra/compose.yaml`. Тест гонки удаляет таблицы, но не `alembic_version`, поэтому для него используйте отдельную базу: `TEST_DATABASE_URL=postgresql+psycopg://psychology:psychology@localhost:5432/agregator_race uv run --directory backend pytest -k concurrent`, а `agregator_test` — для проверки миграций.
 
 ## Связанные документы
 

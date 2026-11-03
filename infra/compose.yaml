@@ -22,6 +22,9 @@ services:
       DATABASE_URL: ${DATABASE_URL:-postgresql+psycopg://psychology:psychology@postgres:5432/psychology}
       ENVIRONMENT: development
       UV_PROJECT_ENVIRONMENT: /opt/venv
+      SITE_URL: ${SITE_URL:-http://localhost:3000}
+      TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN:-}
+      TELEGRAM_CHAT_ID: ${TELEGRAM_CHAT_ID:-}
     command: uv run uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
     volumes:
       - ../backend:/app
@@ -30,6 +33,27 @@ services:
         condition: service_healthy
     ports:
       - "8000:8000"
+
+  # Фоновые задачи раз в минуту: истечение сроков заявок и доставка уведомлений в Telegram.
+  jobs:
+    build:
+      context: ../backend
+    environment:
+      DATABASE_URL: ${DATABASE_URL:-postgresql+psycopg://psychology:psychology@postgres:5432/psychology}
+      UV_PROJECT_ENVIRONMENT: /opt/venv
+      SITE_URL: ${SITE_URL:-http://localhost:3000}
+      TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN:-}
+      TELEGRAM_CHAT_ID: ${TELEGRAM_CHAT_ID:-}
+    command: >
+      sh -c "while true; do
+      uv run python -m app.jobs.expire_requests;
+      uv run python -m app.jobs.deliver_notifications;
+      sleep 60; done"
+    volumes:
+      - ../backend:/app
+    depends_on:
+      postgres:
+        condition: service_healthy
 
   frontend:
     build:

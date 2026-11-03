@@ -23,11 +23,11 @@ logger = logging.getLogger(__name__)
 NOT_FOUND = HTTPException(status_code=404, detail="Request not found")
 
 
-def _opt_utc(value: datetime | None) -> datetime | None:
+def opt_utc(value: datetime | None) -> datetime | None:
     return as_utc(value) if value else None
 
 
-def _slot(slot: Slot | None) -> BookingSlot | None:
+def booking_slot(slot: Slot | None) -> BookingSlot | None:
     if slot is None:
         return None
     return BookingSlot(
@@ -45,14 +45,14 @@ def to_response(db: Session, request: BookingRequest, slot: Slot) -> Psychologis
         status=request.status.value,
         client_name=request.client_name,
         format=request.format,
-        slot=_slot(slot),
+        slot=booking_slot(slot),
         alternative_proposed=request.alternative_proposed,
         meeting_url=request.meeting_url,
-        psychologist_deadline_at=_opt_utc(request.psychologist_deadline_at),
-        client_deadline_at=_opt_utc(request.client_deadline_at),
-        pending_slot=_slot(pending),
+        psychologist_deadline_at=opt_utc(request.psychologist_deadline_at),
+        client_deadline_at=opt_utc(request.client_deadline_at),
+        pending_slot=booking_slot(pending),
         reschedule_initiator=request.reschedule_initiator.value if request.reschedule_initiator else None,
-        reschedule_deadline_at=_opt_utc(request.reschedule_deadline_at),
+        reschedule_deadline_at=opt_utc(request.reschedule_deadline_at),
         created_at=as_utc(request.created_at),
     )
 

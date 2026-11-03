@@ -140,7 +140,9 @@ def test_cancel_creates_admin_notification_event(client: TestClient, db_session:
     assert all(row.sent_at is None for row in rows)
     # В событии нет данных клиента — только тип и id заявки.
     columns = set(AdminNotification.__table__.columns.keys())
-    assert columns == {"id", "request_id", "event", "created_at", "sent_at"}
+    assert columns == {
+        "id", "request_id", "event", "created_at", "sent_at", "attempts", "last_attempt_at", "last_error",
+    }
 
 
 # --- Перенос, предложенный психологом ---------------------------------------

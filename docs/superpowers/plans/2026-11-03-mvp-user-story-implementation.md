@@ -176,13 +176,13 @@
 
 **Интерфейсы:** доменные переходы создают outbox-события `BOOKING_REQUEST_CREATED`, `PSYCHOLOGIST_CONFIRMED`, `CLIENT_CONFIRMED`, `BOOKING_CANCELLED`, `RESCHEDULE_REQUESTED`. `GET /api/v1/admin/booking-requests` отдаёт подробности только авторизованному администратору. `POST /api/v1/admin/notifications/test` посылает тестовый сигнал без данных клиентов.
 
-- [ ] Написать `test_each_required_transition_enqueues_notification`, `test_telegram_message_contains_no_client_data_or_request_id`, `test_delivery_failure_is_retryable`, `test_notification_does_not_duplicate_on_worker_retry`.
-- [ ] Запустить `uv run --directory backend pytest tests/test_admin_notifications.py -q`; тесты должны падать до реализации.
-- [ ] Создавать событие outbox в той же транзакции, что и смену статуса; доставлять Telegram-сигнал отдельным worker после commit; хранить число попыток и результат доставки.
-- [ ] Сформировать нейтральный текст уведомления и ссылку на общий защищённый список заявок (без ID/PII в сообщении); секреты bot token/chat ID читать только из окружения.
-- [ ] Добавить admin-список заявок с фильтром по статусу и индикацией сбоя Telegram-доставки.
-- [ ] Запустить pytest и проверить интеграцию с mock Telegram API; отдельно выполнить ручную проверку с тестовым ботом после получения секретов.
-- [ ] Зафиксировать `feat(admin): notify booking events in Telegram`.
+- [x] Написать `test_each_required_transition_enqueues_notification`, `test_telegram_message_contains_no_client_data_or_request_id`, `test_delivery_failure_is_retryable`, `test_notification_does_not_duplicate_on_worker_retry`.
+- [x] Запустить `uv run --directory backend pytest tests/test_admin_notifications.py -q`; тесты должны падать до реализации.
+- [x] Создавать событие outbox в той же транзакции, что и смену статуса; доставлять Telegram-сигнал отдельным worker после commit; хранить число попыток и результат доставки.
+- [x] Сформировать нейтральный текст уведомления и ссылку на общий защищённый список заявок (без ID/PII в сообщении); секреты bot token/chat ID читать только из окружения.
+- [x] Добавить admin-список заявок с фильтром по статусу и индикацией сбоя Telegram-доставки.
+- [ ] Запустить pytest и проверить интеграцию с mock Telegram API (сделано); отдельно выполнить ручную проверку с тестовым ботом после получения секретов (ожидает токен и chat ID).
+- [x] Зафиксировать `feat(admin): notify booking events in Telegram`.
 
 ### Задача 10 — US-OPS-01: оператор готовит production и сопровождает запуск
 

@@ -1,16 +1,17 @@
 import secrets
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.db.session import get_db_session
-from app.models.booking_request import StatusActor
+from app.integrations.telegram import TelegramError, get_telegram_sender
+from app.models.booking_request import BookingStatus, StatusActor
 from app.models.psychologist_profile import ProfileStatus, PsychologistProfile
 from app.models.slot import Slot
 from app.models.user import User, UserRole
-from app.schemas.booking import PsychologistBookingResponse
+from app.schemas.booking import AdminBookingResponse, PsychologistBookingResponse
 from app.schemas.profile import (
     ProfileResponse,
     ProfileUpdateRequest,
@@ -19,7 +20,7 @@ from app.schemas.profile import (
 from app.schemas.slot import SlotCreateRequest, SlotResponse, SlotUpdateRequest
 from app.security.passwords import hash_password
 from app.security.sessions import require_role
-from app.services import booking_actions
+from app.services import admin_requests, booking_actions
 from app.services.slots import create_slot, update_available_slot
 
 router = APIRouter(prefix="/admin", tags=["admin"])
@@ -189,3 +190,24 @@ def admin_cancel_booking_request(
     _admin: User = Depends(admin_required),
 ) -> PsychologistBookingResponse:
     return booking_actions.cancel(db, request_id, StatusActor.ADMIN)
+
+
+@router.get("/booking-requests", response_model=list[AdminBookingResponse])
+def admin_list_booking_requests(
+    status_filter: BookingStatus | None = Query(default=None, alias="status"),
+    db: Session = Depends(get_db_session),
+    _admin: User = Depends(admin_required),
+) -> list[AdminBookingResponse]:
+    return admin_requests.list_requests(db, status_filter)
+
+
+@router.post("/notifications/test")
+def send_test_notification(_admin: User = Depends(admin_required)) -> dict[str, bool]:
+    sender = get_telegram_sender()
+    if sender is None:
+        raise HTTPException(status_code=503, detail="Telegram is not configured")
+    try:
+        sender("Тестовое уведомление платформы. Данные клиентов в уведомления не передаются.")
+    except TelegramError as exc:
+        raise HTTPException(status_code=502, detail=str(exc)) from None
+    return {"ok": True}

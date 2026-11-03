@@ -121,3 +121,23 @@ class RescheduleRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     slot_id: int = Field(ge=1)
+
+
+class AdminBookingResponse(BaseModel):
+    """Заявка для администратора: здесь нужны имя и контакт — он связывается с клиентом вручную."""
+
+    id: int
+    status: str
+    client_name: str
+    contact_type: str
+    contact_value: str
+    psychologist_name: str
+    format: str
+    slot: BookingSlot
+    pending_slot: BookingSlot | None
+    reschedule_initiator: str | None
+    psychologist_deadline_at: datetime | None
+    client_deadline_at: datetime | None
+    reschedule_deadline_at: datetime | None
+    created_at: datetime
+    notification_failed: bool

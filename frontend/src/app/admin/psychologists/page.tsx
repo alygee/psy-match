@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { FormEvent, useEffect, useState } from "react";
 
 import { apiRequest } from "@/lib/api";
@@ -96,7 +97,8 @@ export default function PsychologistsAdminPage() {
         <div className="landing__eyebrow">Управление платформой</div>
         <h1>Психологи</h1>
         <p className="panel__intro">
-          Создайте учётную запись и черновик профиля. Перед публикацией проверьте сведения специалиста.
+          Создайте учётную запись и черновик профиля. Перед публикацией проверьте сведения специалиста.{" "}
+          <Link href="/admin/requests">Заявки</Link>
         </p>
         <section className="profile-list" aria-label="Психологи на платформе">
           <h2>Профили</h2>

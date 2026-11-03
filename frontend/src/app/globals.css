@@ -159,3 +159,5 @@ a.button { display: inline-flex; align-items: center; text-decoration: none; }
 .button--danger { background: #a33a30; }
 .link-button--danger { color: #a33a30; }
 .request-card__cancel { margin-top: 1rem; }
+.admin-toolbar { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 1rem; margin-top: 1.5rem; }
+.delivery-failed { padding: 0.6rem 0.8rem; border-radius: 0.5rem; background: #fdf3f2; color: #a33a30; font-weight: 700; }

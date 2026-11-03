@@ -395,3 +395,15 @@
 - Миграция `0006_cancel_reschedule`, проверена на SQLite и PostgreSQL.
 - Проверки прошли: 77 backend-тестов (2 теста гонок также на PostgreSQL), 7 Vitest, 27 Playwright, Ruff, ESLint, tsc, production-сборка.
 - Следующий этап: US-ADMIN-02 — Telegram-уведомления и контроль заявок администратором.
+
+
+## 2026-11-03 — Telegram-уведомления и заявки администратора (US-ADMIN-02)
+
+- Worker `uv run python -m app.jobs.deliver_notifications` доставляет события outbox в Telegram: захват события условным UPDATE (без дублей при параллельных/повторных запусках), повтор после ошибки с паузой 5 мин → 1 ч, не более 10 попыток; ошибка сохраняется без токена и данных клиента.
+- Текст уведомления нейтральный: тип события и ссылка на `/admin/requests`, без имени, контакта, специалиста и номера заявки.
+- `GET /api/v1/admin/booking-requests` (фильтр по статусу, признак недоставленного уведомления), `POST /api/v1/admin/notifications/test` (503, если Telegram не настроен). Страница `/admin/requests` с контактами клиента, фильтром, отменой записи и проверкой Telegram.
+- `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID` — только из окружения; в compose добавлен сервис `jobs` (раз в минуту истечение сроков и доставка уведомлений).
+- Миграция `0007_notification_delivery`, проверена на SQLite и PostgreSQL.
+- Проверки прошли: 88 backend-тестов (гонки также на PostgreSQL), 7 Vitest, 29 Playwright, Ruff, ESLint, tsc, production-сборка, Docker Compose config.
+- Не выполнено: ручная проверка с настоящим тестовым ботом — нужны токен и chat ID.
+- Следующий этап: US-OPS-01 — подготовка production и запуск.
