@@ -262,3 +262,69 @@ def test_two_concurrent_requests_only_hold_slot_once(concurrent_sessions: sessio
     with concurrent_sessions() as db:
         assert len(db.scalars(select(BookingRequest)).all()) == 1
         assert db.get(Slot, slot_id).status == SlotStatus.HELD
+
+
+def test_two_concurrent_reschedules_only_hold_target_once(concurrent_sessions: sessionmaker[Session]) -> None:
+    from app.models.booking_request import ContactType
+    from app.models.request_token import RequestToken as Token
+    from app.services.bookings import client_reschedule
+
+    attempts = 6
+    with concurrent_sessions() as db:
+        first = seed(db)
+        psychologist_id = first.psychologist_id
+        tokens: list[str] = []
+        for index in range(attempts):
+            starts_at = datetime(2030, 2, index + 1, 7, tzinfo=UTC)
+            slot = Slot(
+                psychologist_id=psychologist_id,
+                starts_at=starts_at,
+                ends_at=starts_at + timedelta(hours=1),
+                format=SlotFormat.ONLINE,
+                status=SlotStatus.CONFIRMED,
+            )
+            db.add(slot)
+            db.flush()
+            request = BookingRequest(
+                psychologist_id=psychologist_id,
+                slot_id=slot.id,
+                format="online",
+                client_name=f"Клиент {index}",
+                contact_type=ContactType.EMAIL,
+                contact_value=f"c{index}@example.org",
+                status=BookingStatus.CONFIRMED,
+                created_at=datetime.now(UTC),
+            )
+            db.add(request)
+            db.flush()
+            token = f"race-token-{index}"
+            db.add(Token(request_id=request.id, token_hash=hash_session_token(token), created_at=datetime.now(UTC)))
+            tokens.append(token)
+        db.commit()
+        target_id = first.id
+    barrier = threading.Barrier(attempts)
+    outcomes: list[int] = []
+    lock = threading.Lock()
+
+    def attempt(token: str) -> None:
+        with concurrent_sessions() as db:
+            barrier.wait()
+            try:
+                client_reschedule(db, token, target_id)
+                code = 200
+            except HTTPException as exc:
+                code = exc.status_code
+        with lock:
+            outcomes.append(code)
+
+    threads = [threading.Thread(target=attempt, args=(token,)) for token in tokens]
+    for thread in threads:
+        thread.start()
+    for thread in threads:
+        thread.join()
+
+    assert sorted(outcomes) == [200] + [409] * (attempts - 1)
+    with concurrent_sessions() as db:
+        statuses = db.scalars(select(BookingRequest.status)).all()
+        assert sorted(s.value for s in statuses) == ["confirmed"] * (attempts - 1) + ["reschedule_requested"]
+        assert db.get(Slot, target_id).status == SlotStatus.HELD

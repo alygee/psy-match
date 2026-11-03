@@ -16,9 +16,17 @@ class BookingStatus(str, Enum):
     AWAITING_PSYCHOLOGIST = "awaiting_psychologist"
     AWAITING_CLIENT = "awaiting_client"
     CONFIRMED = "confirmed"
+    RESCHEDULE_REQUESTED = "reschedule_requested"
     DECLINED = "declined"
     EXPIRED = "expired"
     CANCELLED = "cancelled"
+
+
+class StatusActor(str, Enum):
+    CLIENT = "client"
+    PSYCHOLOGIST = "psychologist"
+    ADMIN = "admin"
+    SYSTEM = "system"
 
 
 class ContactType(str, Enum):
@@ -42,5 +50,10 @@ class BookingRequest(Base):
     psychologist_deadline_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     client_deadline_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     meeting_url: Mapped[str | None] = mapped_column(String(500))
+    # Перенос подтверждённой записи: текущий slot_id остаётся подтверждённым,
+    # pending_slot_id удерживается, пока вторая сторона не ответит.
+    pending_slot_id: Mapped[int | None] = mapped_column(ForeignKey("slots.id"))
+    reschedule_initiator: Mapped[StatusActor | None] = mapped_column(str_enum(StatusActor))
+    reschedule_deadline_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     alternative_proposed: Mapped[bool] = mapped_column(Boolean, default=False, server_default=false())
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))

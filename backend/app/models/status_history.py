@@ -1,18 +1,12 @@
 from datetime import datetime
-from enum import Enum
 
 from sqlalchemy import DateTime, ForeignKey, Integer
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db.base import Base
-from app.models.booking_request import BookingStatus, str_enum
+from app.models.booking_request import BookingStatus, StatusActor, str_enum
 
-
-class StatusActor(str, Enum):
-    CLIENT = "client"
-    PSYCHOLOGIST = "psychologist"
-    ADMIN = "admin"
-    SYSTEM = "system"
+__all__ = ["StatusActor", "StatusHistory"]
 
 
 class StatusHistory(Base):

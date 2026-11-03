@@ -162,13 +162,13 @@
 
 **Интерфейсы:** `POST /api/v1/client-booking/{token}/cancel`; `POST .../{token}/reschedule`; психологские действия — `POST /api/v1/psychologist/booking-requests/{id}/cancel` и `POST .../{id}/propose-time`. Каждое действие создаёт запись истории `{from_status, to_status, actor_role, created_at}`.
 
-- [ ] Написать `test_cancel_releases_confirmed_slot_and_changes_status`, `test_reschedule_keeps_old_slot_until_new_time_confirmed`, `test_reschedule_proposal_uses_atomic_slot_hold`, `test_cancel_creates_admin_notification_event`, `test_reschedule_creates_admin_notification_event`.
-- [ ] Запустить `uv run --directory backend pytest tests/test_cancellation_reschedule.py -q`; ожидается отказ до реализации.
-- [ ] Реализовать отмену с автоматическим статусом `CANCELLED`, освобождением слота и записью инициатора. Действие доступно клиенту по секретной ссылке, психологу в кабинете, администратору в кабинете.
-- [ ] Реализовать перенос подтверждённой записи: статус `RESCHEDULE_REQUESTED`; старый слот остаётся подтверждённым до принятия нового; предложенное время удерживается атомарно; при клиентском подтверждении старый слот освобождается в одной транзакции.
-- [ ] Добавить UI переноса/отмены с подтверждением необратимого действия и текущим статусом.
-- [ ] Запустить backend-тесты и `pnpm --dir frontend exec playwright test --project=chromium`; проверить повторный клик и конкурентный захват нового слота.
-- [ ] Зафиксировать `feat(booking): cancel and reschedule appointments`.
+- [x] Написать `test_cancel_releases_confirmed_slot_and_changes_status`, `test_reschedule_keeps_old_slot_until_new_time_confirmed`, `test_reschedule_proposal_uses_atomic_slot_hold`, `test_cancel_creates_admin_notification_event`, `test_reschedule_creates_admin_notification_event`.
+- [x] Запустить `uv run --directory backend pytest tests/test_cancellation_reschedule.py -q`; ожидается отказ до реализации.
+- [x] Реализовать отмену с автоматическим статусом `CANCELLED`, освобождением слота и записью инициатора. Действие доступно клиенту по секретной ссылке, психологу в кабинете, администратору в кабинете.
+- [x] Реализовать перенос подтверждённой записи: статус `RESCHEDULE_REQUESTED`; старый слот остаётся подтверждённым до принятия нового; предложенное время удерживается атомарно; при клиентском подтверждении старый слот освобождается в одной транзакции.
+- [x] Добавить UI переноса/отмены с подтверждением необратимого действия и текущим статусом.
+- [x] Запустить backend-тесты и `pnpm --dir frontend exec playwright test --project=chromium`; проверить повторный клик и конкурентный захват нового слота.
+- [x] Зафиксировать `feat(booking): cancel and reschedule appointments`.
 
 ### Задача 9 — US-ADMIN-02: администратор получает Telegram-уведомления и контролирует заявки
 

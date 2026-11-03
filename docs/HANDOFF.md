@@ -2,19 +2,19 @@
 
 **Состояние на:** 3 ноября 2026 года  
 **Рабочая ветка:** `codex/mvp-implementation`  
-**Последний коммит:** `feat(client): confirm appointment without account`  
+**Последний коммит:** `feat(booking): cancel and reschedule appointments`  
 **Рабочее дерево:** чистое.  
-**Следующий шаг:** Task 8 — US-CLIENT-04/US-PSY-03, отмена и перенос записи.
+**Следующий шаг:** Task 9 — US-ADMIN-02, Telegram-уведомления и список заявок для администратора.
 
 ## Как продолжить
 
 1. Откройте этот документ, затем [план реализации](superpowers/plans/2026-11-03-mvp-user-story-implementation.md), [спецификацию](superpowers/specs/2026-11-03-mvp-platform-design.md) и [User Story Map](USER-STORY-MAP.md).
-2. Начните с Task 8 в плане. Пользователь одобрил план, pnpm и выбранный стек; ранее он разрешил выполнять необходимые команды самостоятельно.
-3. Сначала напишите проверки из Task 8 и убедитесь, что они падают, затем реализуйте отмену и перенос.
-4. После реализации обновите чекбоксы плана, `PROJECT.md`, `LOG.md` и этот handoff. Сохраните результат коммитом `feat(booking): cancel and reschedule appointments`.
+2. Начните с Task 9 в плане. Пользователь одобрил план, pnpm и выбранный стек; ранее он разрешил выполнять необходимые команды самостоятельно.
+3. Сначала напишите проверки из Task 9 и убедитесь, что они падают, затем реализуйте доставку outbox в Telegram и admin-список заявок.
+4. После реализации обновите чекбоксы плана, `PROJECT.md`, `LOG.md` и этот handoff. Сохраните результат коммитом `feat(admin): notify booking events in Telegram`.
 5. Не начинайте следующую историю автоматически, если пользователь попросит остановиться на конкретной границе.
 
-**Task 8 ещё не начиналась.** Как и в Task 7, клиентские маршруты плана (`/api/v1/client-booking/{token}/...`, `/booking/[token]`) нужно делать на существующих `/api/v1/booking-requests/manage/{token}/...` и `/requests/manage/[token]`; кабинет психолога — одна страница `/psychologist/requests` (без `[id]`). Тесты `*_creates_admin_notification_event` требуют сущности событий для Telegram, которой ещё нет: либо завести таблицу исходящих событий (outbox) уже здесь, либо перенести эти два теста в Task 9 — решить в начале задачи.
+**Task 9 ещё не начиналась.** Outbox уже есть: модель `app/models/admin_notification.py` (таблица `admin_notifications`: `request_id`, `event`, `created_at`, `sent_at`), события пишет `transitions.record()` в той же транзакции, что и переход. План называет файл `notification_outbox.py` и события в верхнем регистре — используйте существующую таблицу и значения `transitions.Event` (`request_created`, `psychologist_confirmed`, `client_confirmed`, `cancelled`, `reschedule_requested` и др.), добавив поля попыток/ошибки доставки миграцией `0007`. Секретов Telegram (bot token, chat ID) пока нет — их нужно запросить у пользователя для ручной проверки.
 
 ## Цель продукта и рамки MVP
 
@@ -88,12 +88,22 @@
 - UI: кнопка «Подтверждаю запись» и срок на `/requests/manage/[token]`; ссылка открывается с `rel="noopener noreferrer"`. В кабинете психолога — поле «Ссылка на видеовстречу». Мок-API e2e хранит состояния заявок по токенам (`mock-confirm-online`, `mock-confirm-offline`, `mock-confirm-late`).
 - `expire_requests` подтверждённые заявки не трогает.
 
-## Следующая история: Task 8 — US-CLIENT-04/US-PSY-03
+### Task 8 — US-CLIENT-04/US-PSY-03 (`feat(booking): cancel and reschedule appointments`)
 
-- Отмена (клиент по токену, психолог в кабинете, администратор): статус `cancelled`, слот освобождается (`held`/`confirmed → available`), история с инициатором.
-- Перенос подтверждённой записи: новый статус `reschedule_requested` (добавить в `BookingStatus` и в enum-миграцию — enum хранится строкой с CHECK, `native_enum=False`), старый слот остаётся `confirmed`, новое время удерживается атомарно; при подтверждении нового времени клиентом старый слот освобождается в той же транзакции. Понадобится поле для второго слота (например, `pending_slot_id`).
-- Нужно подумать, как `expire_requests` обрабатывает просроченный перенос: закрыть только предложение и вернуть запись в `confirmed`, не отменяя её.
-- UI с подтверждением необратимых действий; проверить повторный клик и конкурентный захват нового слота (на PostgreSQL через `TEST_DATABASE_URL`).
+- Решения пользователя (записаны в спецификацию): при переносе прежнее время сохраняется до подтверждения нового, просроченное предложение снимается без отмены записи; события для администратора пишутся в outbox уже сейчас.
+- `app/services/transitions.py` — общие атомарные шаги: `move_request`, `move_slot`, `hold_slot`, `apply_reschedule`, `drop_reschedule`, `cancel`, `record` (история + событие outbox). Сервисы `bookings.py` (клиент) и `booking_actions.py` (психолог/администратор/истечение) построены на них.
+- Статус `reschedule_requested`; поля `pending_slot_id`, `reschedule_initiator` (`client`/`psychologist`), `reschedule_deadline_at`. `StatusActor` переехал в `app/models/booking_request.py` (реэкспорт из `status_history`).
+- Клиент: `POST .../manage/{token}/cancel|reschedule|decline-reschedule`; `confirm` также принимает перенос, предложенный психологом. Психолог: `propose-time` на подтверждённой записи = перенос; `confirm`/`decline` на переносе клиента = принять/отклонить; `cancel`. Администратор: `POST /api/v1/admin/booking-requests/{id}/cancel`.
+- `expire_requests` на просроченном переносе возвращает запись в `confirmed` и освобождает новое время (событие `reschedule_expired`).
+- Адрес и ссылка на встречу видны клиенту в статусах `confirmed` и `reschedule_requested`.
+- Миграция `0006_cancel_reschedule`. Второй тест гонки (`test_two_concurrent_reschedules_only_hold_target_once`) проходит на PostgreSQL.
+
+## Следующая история: Task 9 — US-ADMIN-02
+
+- Worker `uv run python -m app.jobs.deliver_notifications`: берёт неотправленные события, шлёт нейтральный текст в Telegram (без имени, контакта и id заявки; ссылка на общий защищённый список), отмечает `sent_at`, считает попытки и хранит ошибку; повторный запуск не дублирует уже отправленное.
+- Bot token и chat ID — только из окружения (`.env.example`, `infra/compose.yaml`); в тестах — мок Telegram API.
+- `GET /api/v1/admin/booking-requests` с фильтром по статусу и признаком сбоя доставки; страница `/admin/requests` (закрыта от индексации через `admin/layout.tsx`). Администратору здесь нужны имя и контакт клиента — он связывается с клиентом вручную; отсюда же он может отменить запись (эндпоинт уже есть).
+- `POST /api/v1/admin/notifications/test` — тестовый сигнал без данных клиентов.
 
 ## Стек и команды
 
@@ -106,17 +116,17 @@
 
 ## Последние проверки и ограничения
 
-На последнем прогоне после US-CLIENT-03:
+На последнем прогоне после US-CLIENT-04/US-PSY-03:
 
-- `pytest`: 61 passed (плюс тест гонки на PostgreSQL 17).
+- `pytest`: 77 passed (плюс два теста гонок на PostgreSQL 17).
 - Vitest: 7 passed.
-- Playwright: 22 passed.
+- Playwright: 27 passed.
 - Ruff, ESLint и `tsc --noEmit` прошли.
 - Next.js production build прошёл.
 - Alembic сообщил `No new upgrade operations detected`.
 - Docker Compose config валиден.
 
-Основные backend-тесты выполняются на SQLite; гонка захвата слота и миграции `0001–0005` проверены также на PostgreSQL 17 из `infra/compose.yaml`. Тест гонки удаляет таблицы, но не `alembic_version`, поэтому для него используйте отдельную базу: `TEST_DATABASE_URL=postgresql+psycopg://psychology:psychology@localhost:5432/agregator_race uv run --directory backend pytest -k concurrent`, а `agregator_test` — для проверки миграций.
+Основные backend-тесты выполняются на SQLite; гонка захвата слота и миграции `0001–0006` проверены также на PostgreSQL 17 из `infra/compose.yaml`. Тест гонки удаляет таблицы, но не `alembic_version`, поэтому для него используйте отдельную базу: `TEST_DATABASE_URL=postgresql+psycopg://psychology:psychology@localhost:5432/agregator_race uv run --directory backend pytest -k concurrent`, а `agregator_test` — для проверки миграций.
 
 ## Связанные документы
 

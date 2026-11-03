@@ -6,6 +6,7 @@ from app.schemas.booking import (
     BookingCreatedResponse,
     BookingCreateRequest,
     BookingStatusResponse,
+    RescheduleRequest,
 )
 from app.services import bookings
 
@@ -38,3 +39,22 @@ def confirm_booking_by_client(
     db: Session = Depends(get_db_session),
 ) -> BookingStatusResponse:
     return bookings.client_confirm(db, token)
+
+
+@router.post("/manage/{token}/cancel", response_model=BookingStatusResponse)
+def cancel_booking_by_client(token: str, db: Session = Depends(get_db_session)) -> BookingStatusResponse:
+    return bookings.client_cancel(db, token)
+
+
+@router.post("/manage/{token}/reschedule", response_model=BookingStatusResponse)
+def reschedule_booking_by_client(
+    token: str,
+    data: RescheduleRequest,
+    db: Session = Depends(get_db_session),
+) -> BookingStatusResponse:
+    return bookings.client_reschedule(db, token, data.slot_id)
+
+
+@router.post("/manage/{token}/decline-reschedule", response_model=BookingStatusResponse)
+def decline_reschedule_by_client(token: str, db: Session = Depends(get_db_session)) -> BookingStatusResponse:
+    return bookings.client_decline_reschedule(db, token)

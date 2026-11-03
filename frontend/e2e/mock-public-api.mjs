@@ -36,10 +36,24 @@ const requestStates = {
   },
   "mock-confirm-offline": { status: "awaiting_client", format: "offline", slot: slots[0], address: "ул. Баумана, 1" },
   "mock-confirm-late": { status: "awaiting_client", format: "online", slot: slots[1], late: true },
+  "mock-booked-cancel": {
+    status: "confirmed", format: "online", slot: slots[1], meetingUrl: "https://telemost.example/j/1",
+  },
+  "mock-booked-move": { status: "confirmed", format: "offline", slot: { ...slots[0], starts_at: "2030-01-05T07:00:00Z" } },
+  "mock-psy-move": {
+    status: "reschedule_requested", format: "online", slot: slots[1],
+    pending: { id: 21, starts_at: "2030-01-09T07:00:00Z", ends_at: "2030-01-09T08:00:00Z", format: "online" },
+    initiator: "psychologist",
+  },
+  "mock-psy-move-keep": {
+    status: "reschedule_requested", format: "online", slot: slots[1],
+    pending: { id: 22, starts_at: "2030-01-10T07:00:00Z", ends_at: "2030-01-10T08:00:00Z", format: "online" },
+    initiator: "psychologist",
+  },
 };
 
 function view(state) {
-  const confirmed = state.status === "confirmed";
+  const confirmed = state.status === "confirmed" || state.status === "reschedule_requested";
   return {
     status: state.status,
     psychologist_name: anna.display_name,
@@ -52,6 +66,9 @@ function view(state) {
     alternative_proposed: Boolean(state.alternative),
     exact_address: confirmed ? (state.address ?? null) : null,
     meeting_url: confirmed ? (state.meetingUrl ?? null) : null,
+    pending_slot: state.pending ?? null,
+    reschedule_initiator: state.initiator ?? null,
+    reschedule_deadline_at: state.pending ? "2030-01-01T13:00:00Z" : null,
   };
 }
 
@@ -91,14 +108,31 @@ createServer(async (req, res) => {
     }
     return send(res, 201, { request_id: 1, status: "awaiting_psychologist", manage_token: MANAGE_TOKEN });
   }
-  const manage = url.pathname.match(/^\/api\/v1\/booking-requests\/manage\/([^/]+)(\/confirm)?$/);
+  const manage = url.pathname.match(/^\/api\/v1\/booking-requests\/manage\/([^/]+)(?:\/([a-z-]+))?$/);
   if (manage) {
-    const [, token, confirm] = manage;
+    const [, token, action] = manage;
     const state = requestStates[token];
     if (!state) return send(res, 404, { detail: "Request not found" });
-    if (confirm && req.method === "POST") {
-      if (state.status !== "awaiting_client" || state.late) return send(res, 409, { detail: "Request cannot be confirmed now" });
-      state.status = "confirmed";
+    const conflict = () => send(res, 409, { detail: "Conflict" });
+    if (action && req.method === "POST") {
+      if (action === "confirm") {
+        if (state.status === "reschedule_requested" && state.initiator === "psychologist") {
+          Object.assign(state, { status: "confirmed", slot: state.pending, pending: undefined, initiator: undefined });
+        } else if (state.status === "awaiting_client" && !state.late) {
+          state.status = "confirmed";
+        } else return conflict();
+      } else if (action === "cancel") {
+        if (["cancelled", "declined", "expired"].includes(state.status)) return conflict();
+        Object.assign(state, { status: "cancelled", pending: undefined, initiator: undefined });
+      } else if (action === "reschedule") {
+        const body = await readJson(req);
+        const target = slots.find((slot) => slot.id === body.slot_id);
+        if (state.status !== "confirmed" || !target) return conflict();
+        Object.assign(state, { status: "reschedule_requested", pending: target, initiator: "client" });
+      } else if (action === "decline-reschedule") {
+        if (state.status !== "reschedule_requested") return conflict();
+        Object.assign(state, { status: "confirmed", pending: undefined, initiator: undefined });
+      }
     }
     return send(res, 200, view(state));
   }

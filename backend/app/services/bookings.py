@@ -1,4 +1,5 @@
 import logging
+from datetime import datetime
 
 from fastapi import HTTPException
 from sqlalchemy import select, update
@@ -8,11 +9,12 @@ from app.models.booking_request import BookingRequest, BookingStatus, ContactTyp
 from app.models.psychologist_profile import ProfileStatus, PsychologistProfile
 from app.models.request_token import RequestToken
 from app.models.slot import Slot, SlotStatus
-from app.models.status_history import StatusActor, StatusHistory
-from app.schemas.booking import BookingCreateRequest, BookingStatusResponse
+from app.models.status_history import StatusActor
+from app.schemas.booking import BookingCreateRequest, BookingSlot, BookingStatusResponse
 from app.security.tokens import create_session_token, hash_session_token
-from app.services import clock
+from app.services import clock, transitions
 from app.services.profiles import as_utc, available_slots, public_slot
+from app.services.transitions import Event
 
 # В лог пишутся только идентификаторы, никогда имя или контакт клиента.
 logger = logging.getLogger(__name__)
@@ -80,28 +82,48 @@ def create_booking_request(db: Session, data: BookingCreateRequest) -> tuple[Boo
     db.flush()
     token = create_session_token()
     db.add(RequestToken(request_id=request.id, token_hash=hash_session_token(token), created_at=now))
-    db.add(
-        StatusHistory(
-            request_id=request.id,
-            from_status=None,
-            to_status=BookingStatus.AWAITING_PSYCHOLOGIST,
-            actor=StatusActor.CLIENT,
-            changed_at=now,
-        )
+    transitions.record(
+        db, request.id, None, BookingStatus.AWAITING_PSYCHOLOGIST, StatusActor.CLIENT, Event.REQUEST_CREATED
     )
     db.commit()
     logger.info("booking created request_id=%s slot_id=%s", request.id, data.slot_id)
     return request, token
 
 
-def _find_by_token(db: Session, token: str):
-    return db.execute(
+NOT_FOUND = HTTPException(status_code=404, detail="Request not found")
+
+
+def _booking_slot(slot: Slot | None) -> BookingSlot | None:
+    if slot is None:
+        return None
+    return BookingSlot(
+        id=slot.id,
+        starts_at=as_utc(slot.starts_at),
+        ends_at=as_utc(slot.ends_at),
+        format=slot.format.value,
+    )
+
+
+def _opt_utc(value: datetime | None) -> datetime | None:
+    return as_utc(value) if value else None
+
+
+def _find_by_token(db: Session, token: str) -> tuple[BookingRequest, Slot, PsychologistProfile] | None:
+    row = db.execute(
         select(BookingRequest, Slot, PsychologistProfile)
         .join(RequestToken, RequestToken.request_id == BookingRequest.id)
         .join(Slot, Slot.id == BookingRequest.slot_id)
         .join(PsychologistProfile, PsychologistProfile.user_id == BookingRequest.psychologist_id)
         .where(RequestToken.token_hash == hash_session_token(token))
     ).first()
+    return None if row is None else (row[0], row[1], row[2])
+
+
+def _request_by_token(db: Session, token: str) -> BookingRequest:
+    row = _find_by_token(db, token)
+    if row is None:
+        raise NOT_FOUND
+    return row[0]
 
 
 def get_request_status(db: Session, token: str) -> BookingStatusResponse | None:
@@ -109,7 +131,9 @@ def get_request_status(db: Session, token: str) -> BookingStatusResponse | None:
     if row is None:
         return None
     request, slot, profile = row
-    confirmed = request.status == BookingStatus.CONFIRMED
+    # Адрес и ссылка — только для подтверждённой записи (в том числе во время переноса).
+    booked = request.status in (BookingStatus.CONFIRMED, BookingStatus.RESCHEDULE_REQUESTED)
+    pending = db.get(Slot, request.pending_slot_id) if request.pending_slot_id else None
     return BookingStatusResponse(
         status=request.status.value,
         psychologist_name=profile.display_name,
@@ -117,59 +141,91 @@ def get_request_status(db: Session, token: str) -> BookingStatusResponse | None:
         format=request.format,
         starts_at=as_utc(slot.starts_at),
         ends_at=as_utc(slot.ends_at),
-        psychologist_deadline_at=as_utc(request.psychologist_deadline_at)
-        if request.psychologist_deadline_at
-        else None,
-        client_deadline_at=as_utc(request.client_deadline_at) if request.client_deadline_at else None,
+        psychologist_deadline_at=_opt_utc(request.psychologist_deadline_at),
+        client_deadline_at=_opt_utc(request.client_deadline_at),
         alternative_proposed=request.alternative_proposed,
-        exact_address=profile.exact_address if confirmed and request.format == "offline" else None,
-        meeting_url=request.meeting_url if confirmed and request.format == "online" else None,
+        exact_address=profile.exact_address if booked and request.format == "offline" else None,
+        meeting_url=request.meeting_url if booked and request.format == "online" else None,
+        pending_slot=_booking_slot(pending),
+        reschedule_initiator=request.reschedule_initiator.value if request.reschedule_initiator else None,
+        reschedule_deadline_at=_opt_utc(request.reschedule_deadline_at),
     )
 
 
-def client_confirm(db: Session, token: str) -> BookingStatusResponse:
-    """Клиент подтверждает время: заявка → confirmed, слот held → confirmed, атомарно."""
-    row = _find_by_token(db, token)
-    if row is None:
-        raise HTTPException(status_code=404, detail="Request not found")
-    request = row[0]
-    request_id, slot_id = request.id, request.slot_id
-    now = clock.now_utc()
-    result = db.execute(
-        update(BookingRequest)
-        .where(
-            BookingRequest.id == request_id,
-            BookingRequest.status == BookingStatus.AWAITING_CLIENT,
-            BookingRequest.client_deadline_at > now,
-        )
-        .values(status=BookingStatus.CONFIRMED)
-        .execution_options(synchronize_session=False)
-    )
-    if result.rowcount != 1:
+def _finish(db: Session, token: str, ok: bool, message: str) -> BookingStatusResponse:
+    if not ok:
         db.rollback()
-        raise HTTPException(status_code=409, detail="Request cannot be confirmed now")
-    slot_update = db.execute(
-        update(Slot)
-        .where(Slot.id == slot_id, Slot.status == SlotStatus.HELD)
-        .values(status=SlotStatus.CONFIRMED, version=Slot.version + 1)
-        .execution_options(synchronize_session=False)
-    )
-    if slot_update.rowcount != 1:
-        db.rollback()
-        logger.error("held slot missing on client confirm request_id=%s", request_id)
-        raise HTTPException(status_code=409, detail="Request cannot be confirmed now")
-    db.add(
-        StatusHistory(
-            request_id=request_id,
-            from_status=BookingStatus.AWAITING_CLIENT,
-            to_status=BookingStatus.CONFIRMED,
-            actor=StatusActor.CLIENT,
-            changed_at=now,
-        )
-    )
+        raise HTTPException(status_code=409, detail=message)
     db.commit()
     db.expire_all()
-    logger.info("booking confirmed by client request_id=%s", request_id)
     status = get_request_status(db, token)
     assert status is not None
     return status
+
+
+def client_confirm(db: Session, token: str) -> BookingStatusResponse:
+    """Клиент подтверждает время психолога или предложенный психологом перенос."""
+    request = _request_by_token(db, token)
+    now = clock.now_utc()
+    if request.status == BookingStatus.RESCHEDULE_REQUESTED:
+        ok = request.reschedule_initiator == StatusActor.PSYCHOLOGIST and transitions.apply_reschedule(
+            db, request, StatusActor.CLIENT
+        )
+        return _finish(db, token, ok, "Request cannot be confirmed now")
+    request_id, slot_id = request.id, request.slot_id
+    ok = transitions.move_request(
+        db,
+        request_id,
+        BookingStatus.AWAITING_CLIENT,
+        BookingStatus.CONFIRMED,
+        BookingRequest.client_deadline_at > now,
+    ) and transitions.move_slot(db, slot_id, (SlotStatus.HELD,), SlotStatus.CONFIRMED)
+    if ok:
+        transitions.record(
+            db, request_id, BookingStatus.AWAITING_CLIENT, BookingStatus.CONFIRMED, StatusActor.CLIENT,
+            Event.CLIENT_CONFIRMED,
+        )
+        logger.info("booking confirmed by client request_id=%s", request_id)
+    return _finish(db, token, ok, "Request cannot be confirmed now")
+
+
+def client_cancel(db: Session, token: str) -> BookingStatusResponse:
+    request = _request_by_token(db, token)
+    ok = transitions.cancel(db, request, StatusActor.CLIENT)
+    if ok:
+        logger.info("booking cancelled by client request_id=%s", request.id)
+    return _finish(db, token, ok, "Request cannot be cancelled")
+
+
+def client_decline_reschedule(db: Session, token: str) -> BookingStatusResponse:
+    request = _request_by_token(db, token)
+    ok = request.reschedule_initiator == StatusActor.PSYCHOLOGIST and transitions.drop_reschedule(
+        db, request, StatusActor.CLIENT, Event.RESCHEDULE_DECLINED
+    )
+    return _finish(db, token, ok, "No reschedule to decline")
+
+
+def client_reschedule(db: Session, token: str, slot_id: int) -> BookingStatusResponse:
+    """Клиент выбирает новое свободное время; прежняя запись остаётся до ответа психолога."""
+    request = _request_by_token(db, token)
+    slot = db.get(Slot, slot_id)
+    if slot is None or slot.psychologist_id != request.psychologist_id:
+        raise HTTPException(status_code=404, detail="Slot not found")
+    if slot.format.value != request.format:
+        raise HTTPException(status_code=422, detail="Format does not match the booking")
+    now = clock.now_utc()
+    ok = transitions.move_request(
+        db,
+        request.id,
+        BookingStatus.CONFIRMED,
+        BookingStatus.RESCHEDULE_REQUESTED,
+        pending_slot_id=slot_id,
+        reschedule_initiator=StatusActor.CLIENT,
+        reschedule_deadline_at=clock.add_business_hours(now, clock.RESPONSE_SLA),
+    ) and transitions.hold_slot(db, slot_id, request.psychologist_id, now)
+    if ok:
+        transitions.record(
+            db, request.id, BookingStatus.CONFIRMED, BookingStatus.RESCHEDULE_REQUESTED, StatusActor.CLIENT,
+            Event.RESCHEDULE_REQUESTED,
+        )
+    return _finish(db, token, ok, "Time is no longer available or the booking cannot be moved")

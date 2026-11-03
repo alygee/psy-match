@@ -95,3 +95,37 @@ test("psychologist adds a meeting link for an online request", async ({ page }) 
   await expect(page.getByText("Ссылка на встречу сохранена", { exact: false })).toBeVisible();
   expect(saved).toEqual({ meeting_url: "https://telemost.example/j/123" });
 });
+
+test("psychologist accepts a client's reschedule request and can cancel with confirmation", async ({ page }) => {
+  let current: Record<string, unknown> = {
+    ...baseRequest,
+    status: "reschedule_requested",
+    pending_slot: { id: 2, starts_at: "2030-01-02T09:00:00Z", ends_at: "2030-01-02T10:00:00Z", format: "online" },
+    reschedule_initiator: "client",
+    reschedule_deadline_at: deadline,
+  };
+  const calls: string[] = [];
+  await page.route("**/api/v1/psychologist/slots", (route) => route.fulfill({ json: [] }));
+  await page.route("**/api/v1/psychologist/booking-requests", (route) => route.fulfill({ json: [current] }));
+  await page.route("**/api/v1/psychologist/booking-requests/7/*", async (route) => {
+    const action = route.request().url().split("/").pop() ?? "";
+    calls.push(action);
+    if (action === "confirm") {
+      current = { ...current, status: "confirmed", slot: current.pending_slot, pending_slot: null, reschedule_initiator: null };
+    }
+    if (action === "cancel") current = { ...current, status: "cancelled" };
+    await route.fulfill({ json: current });
+  });
+  await page.goto("/psychologist/requests");
+
+  await expect(page.getByText("Клиент просит перенести на", { exact: false })).toBeVisible();
+  await expect(page.getByText(/Ответить до .* осталось/)).toBeVisible();
+  await page.getByRole("button", { name: "Принять перенос" }).click();
+  await expect(page.getByText("Перенос принят", { exact: false })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Перенести" })).toBeVisible();
+
+  await page.getByRole("button", { name: "Отменить запись" }).click();
+  await page.getByRole("button", { name: "Да, отменить" }).click();
+  await expect(page.getByText("Запись отменена", { exact: false })).toBeVisible();
+  expect(calls).toEqual(["confirm", "cancel"]);
+});

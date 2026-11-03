@@ -152,3 +152,10 @@ a.button { display: inline-flex; align-items: center; text-decoration: none; }
 .profile-facts dd a { color: var(--accent); word-break: break-all; }
 .meeting-link { display: flex; flex-wrap: wrap; align-items: end; gap: 0.6rem; margin-top: 1rem; }
 .meeting-link .field { flex: 1 1 16rem; }
+.manage-actions { display: grid; gap: 1rem; margin: 1.25rem 0 1.5rem; justify-items: start; }
+.manage-actions__row { display: flex; flex-wrap: wrap; gap: 0.6rem; }
+.manage-actions__confirm { padding: 1rem; border: 1px solid #f0c9c4; border-radius: 0.6rem; background: #fdf3f2; }
+.manage-actions__confirm p { margin-top: 0; }
+.button--danger { background: #a33a30; }
+.link-button--danger { color: #a33a30; }
+.request-card__cancel { margin-top: 1rem; }

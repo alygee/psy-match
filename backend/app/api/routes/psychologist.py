@@ -3,6 +3,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.db.session import get_db_session
+from app.models.booking_request import StatusActor
 from app.models.slot import Slot
 from app.models.user import User, UserRole
 from app.schemas.booking import (
@@ -96,3 +97,12 @@ def set_meeting_link(
     psychologist: User = Depends(psychologist_required),
 ) -> PsychologistBookingResponse:
     return booking_actions.set_meeting_link(db, request_id, psychologist.id, data.meeting_url)
+
+
+@router.post("/booking-requests/{request_id}/cancel", response_model=PsychologistBookingResponse)
+def cancel_booking_request(
+    request_id: int,
+    db: Session = Depends(get_db_session),
+    psychologist: User = Depends(psychologist_required),
+) -> PsychologistBookingResponse:
+    return booking_actions.cancel(db, request_id, StatusActor.PSYCHOLOGIST, psychologist.id)

@@ -4,6 +4,7 @@ export type BookingStatus =
   | "awaiting_psychologist"
   | "awaiting_client"
   | "confirmed"
+  | "reschedule_requested"
   | "declined"
   | "expired"
   | "cancelled";
@@ -24,6 +25,9 @@ export type BookingRequestStatus = {
   alternative_proposed: boolean;
   exact_address: string | null;
   meeting_url: string | null;
+  pending_slot: PublicSlot | null;
+  reschedule_initiator: "client" | "psychologist" | null;
+  reschedule_deadline_at: string | null;
 };
 
 export const statusText: Record<BookingStatus, { title: string; text: string }> = {
@@ -38,6 +42,10 @@ export const statusText: Record<BookingStatus, { title: string; text: string }> 
   confirmed: {
     title: "Запись подтверждена",
     text: "Консультация подтверждена психологом и вами. Оплата — напрямую психологу.",
+  },
+  reschedule_requested: {
+    title: "Перенос записи",
+    text: "Прежнее время остаётся за вами, пока новое не подтверждено.",
   },
   declined: { title: "Запрос закрыт", text: "Время не подошло. Вы можете выбрать другое свободное время." },
   expired: { title: "Срок ответа истёк", text: "Запрос закрыт, время освобождено. Выберите другое свободное время." },

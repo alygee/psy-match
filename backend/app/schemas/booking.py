@@ -54,6 +54,13 @@ class BookingCreatedResponse(BaseModel):
     manage_token: str
 
 
+class BookingSlot(BaseModel):
+    id: int
+    starts_at: datetime
+    ends_at: datetime
+    format: str
+
+
 class BookingStatusResponse(BaseModel):
     """Состояние заявки для страницы клиента: без контактов клиента; адрес и ссылка — после подтверждения."""
 
@@ -69,13 +76,9 @@ class BookingStatusResponse(BaseModel):
     # Раскрываются только после подтверждения записи клиентом.
     exact_address: str | None
     meeting_url: str | None
-
-
-class BookingSlot(BaseModel):
-    id: int
-    starts_at: datetime
-    ends_at: datetime
-    format: str
+    pending_slot: BookingSlot | None
+    reschedule_initiator: str | None
+    reschedule_deadline_at: datetime | None
 
 
 class PsychologistBookingResponse(BaseModel):
@@ -90,6 +93,9 @@ class PsychologistBookingResponse(BaseModel):
     meeting_url: str | None
     psychologist_deadline_at: datetime | None
     client_deadline_at: datetime | None
+    pending_slot: BookingSlot | None
+    reschedule_initiator: str | None
+    reschedule_deadline_at: datetime | None
     created_at: datetime
 
 
@@ -109,3 +115,9 @@ class MeetingLinkRequest(BaseModel):
         if not re.fullmatch(r"https://[^\s/$.?#][^\s]*", self.meeting_url):
             raise ValueError("Ссылка должна начинаться с https://")
         return self
+
+
+class RescheduleRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    slot_id: int = Field(ge=1)

@@ -6,9 +6,11 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.db.session import get_db_session
+from app.models.booking_request import StatusActor
 from app.models.psychologist_profile import ProfileStatus, PsychologistProfile
 from app.models.slot import Slot
 from app.models.user import User, UserRole
+from app.schemas.booking import PsychologistBookingResponse
 from app.schemas.profile import (
     ProfileResponse,
     ProfileUpdateRequest,
@@ -17,6 +19,7 @@ from app.schemas.profile import (
 from app.schemas.slot import SlotCreateRequest, SlotResponse, SlotUpdateRequest
 from app.security.passwords import hash_password
 from app.security.sessions import require_role
+from app.services import booking_actions
 from app.services.slots import create_slot, update_available_slot
 
 router = APIRouter(prefix="/admin", tags=["admin"])
@@ -177,3 +180,12 @@ def edit_slot(
     _: User = Depends(admin_required),
 ) -> Slot:
     return update_available_slot(db, slot_id, data)
+
+
+@router.post("/booking-requests/{request_id}/cancel", response_model=PsychologistBookingResponse)
+def admin_cancel_booking_request(
+    request_id: int,
+    db: Session = Depends(get_db_session),
+    _admin: User = Depends(admin_required),
+) -> PsychologistBookingResponse:
+    return booking_actions.cancel(db, request_id, StatusActor.ADMIN)

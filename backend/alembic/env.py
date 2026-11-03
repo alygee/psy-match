@@ -2,6 +2,7 @@ from logging.config import fileConfig
 
 from sqlalchemy import engine_from_config, pool
 
+import app.models.admin_notification
 import app.models.booking_request
 import app.models.psychologist_profile
 import app.models.request_token
