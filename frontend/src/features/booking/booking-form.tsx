@@ -78,15 +78,15 @@ export function BookingForm({ slot, psychologistSlug }: Props) {
         Как к вам обращаться
         <input name="client_name" required maxLength={120} autoComplete="given-name" />
       </label>
-      <fieldset className="field field--choices">
-        <legend>Способ связи</legend>
+      <fieldset className="segmented segmented--field">
+        <legend>Как с вами связаться</legend>
         <label>
           <input type="radio" name="contact_type" checked={contactType === "phone"} onChange={() => setContactType("phone")} />
-          Телефон
+          <span>Телефон</span>
         </label>
         <label>
           <input type="radio" name="contact_type" checked={contactType === "email"} onChange={() => setContactType("email")} />
-          E-mail
+          <span>E-mail</span>
         </label>
       </fieldset>
       <label className="field">

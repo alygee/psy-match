@@ -142,7 +142,7 @@ export default function AdminRequestsPage() {
                       {request.reschedule_initiator === "client" ? "Клиент просит перенести" : "Психолог предлагает перенести"} на {formatSlotTime(request.pending_slot.starts_at)}
                     </p>
                   )}
-                  <p className="request-card__status">{statusLabels[request.status]}</p>
+                  <p className="request-card__status" data-status={request.status}>{statusLabels[request.status]}</p>
                   {deadline && <p className="request-card__deadline">Срок ответа: {formatSlotTime(deadline)}</p>}
                   {request.notification_failed && (
                     <p className="delivery-failed" role="status">Уведомление в Telegram не доставлено — проверьте настройки бота.</p>

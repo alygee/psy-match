@@ -1,3 +1,5 @@
+import Link from "next/link";
+
 import { fetchPsychologists } from "@/features/catalog/api";
 import { CatalogFilters } from "@/features/catalog/catalog-filters";
 import { dayRange } from "@/features/catalog/format";
@@ -23,18 +25,19 @@ export default async function Home({ searchParams }: { searchParams: SearchParam
   return (
     <main className="catalog">
       <header className="catalog__hero">
-        <div className="landing__eyebrow">Психологическая помощь в Казани</div>
+        
         <h1>{platformHeading}</h1>
-        <p>Выберите специалиста, познакомьтесь с его подходом и отправьте запрос на удобное время.</p>
+        <ol className="steps" aria-label="Как записаться"><li>Выберите специалиста</li><li>Отметьте удобное время</li><li>Оставьте имя и контакт — без регистрации</li></ol>
       </header>
       <CatalogFilters format={format} date={range ? date : undefined} />
+      <p className="catalog__count">{psychologists.length ? `Найдено специалистов: ${psychologists.length}` : ""}</p>
       <section aria-label="Психологи" className="catalog__list">
         {psychologists.length ? (
           psychologists.map((psychologist) => (
             <PsychologistCard key={psychologist.slug} psychologist={psychologist} />
           ))
         ) : (
-          <p className="catalog__empty">По выбранным условиям специалистов не нашлось.</p>
+          <p className="catalog__empty">На эти условия свободных специалистов нет. Попробуйте другую дату или <Link href="/">сбросьте фильтры</Link>.</p>
         )}
       </section>
     </main>

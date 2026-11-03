@@ -46,7 +46,7 @@ export default function LoginPage() {
   return (
     <main className="workspace">
       <section className="panel panel--narrow">
-        <div className="landing__eyebrow">Рабочий кабинет</div>
+        <div className="landing__eyebrow">Для психологов и администраторов</div>
         <h1>Вход для команды</h1>
         <form className="form" onSubmit={handleSubmit}>
           <label className="field">

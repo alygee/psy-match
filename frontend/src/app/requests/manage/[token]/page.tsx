@@ -24,7 +24,7 @@ export default async function RequestStatusPage({ params }: { params: Promise<{ 
   return (
     <main className="workspace">
       <section className="panel panel--narrow">
-        <div className="landing__eyebrow">Статус запроса</div>
+        <div className="landing__eyebrow">Запрос к {request.psychologist_name}</div>
         <h1>{text.title}</h1>
         {awaitingClient && request.alternative_proposed && (
           <p className="booking-notice">Психолог предложил другое время — проверьте его ниже.</p>

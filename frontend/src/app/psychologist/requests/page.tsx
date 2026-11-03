@@ -180,7 +180,7 @@ export default function PsychologistRequestsPage() {
                     {formatSlotTime(request.slot.starts_at)} · {formatLabels[request.slot.format]}
                     {request.alternative_proposed ? " · предложено другое время" : ""}
                   </p>
-                  <p className="request-card__status">{statusLabels[request.status]}</p>
+                  <p className="request-card__status" data-status={request.status}>{statusLabels[request.status]}</p>
                   {request.pending_slot && (
                     <p className="booking-notice">
                       {clientAsksMove ? "Клиент просит перенести на " : "Вы предложили перенести на "}

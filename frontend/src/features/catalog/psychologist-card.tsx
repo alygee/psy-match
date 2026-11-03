@@ -1,23 +1,37 @@
 import Link from "next/link";
 
-import { formatList, formatPrice, formatSlotTime } from "./format";
+import { formatLabels, formatPrice, formatSlotTime, initials } from "./format";
 import type { PublicPsychologist } from "./types";
 
 export function PsychologistCard({ psychologist }: { psychologist: PublicPsychologist }) {
+  const href = `/psychologists/${psychologist.slug}`;
   return (
     <article className="psy-card">
-      <h2>
-        <Link href={`/psychologists/${psychologist.slug}`}>{psychologist.display_name}</Link>
-      </h2>
-      <p className="psy-card__meta">
-        {formatList(psychologist.formats)} · {formatPrice(psychologist.price_rub)} · {psychologist.neighborhood}
-      </p>
-      <p className="psy-card__bio">{psychologist.bio}</p>
-      <p className="psy-card__next">
-        {psychologist.next_available_at
-          ? `Ближайшее время: ${formatSlotTime(psychologist.next_available_at)}`
-          : "Свободных окон пока нет"}
-      </p>
+      <div className="avatar" aria-hidden="true">{initials(psychologist.display_name)}</div>
+      <div className="psy-card__body">
+        <h2>
+          <Link href={href}>{psychologist.display_name}</Link>
+        </h2>
+        <ul className="tags" aria-label="Условия">
+          {psychologist.formats.map((format) => <li key={format}>{formatLabels[format]}</li>)}
+          <li>{psychologist.neighborhood}</li>
+        </ul>
+        <p className="psy-card__bio">{psychologist.bio}</p>
+      </div>
+      <div className="psy-card__aside">
+        <p className="psy-card__price">{formatPrice(psychologist.price_rub)}<span> за сессию</span></p>
+        {psychologist.next_available_at ? (
+          <p className="psy-card__next">
+            <span>Ближайшее окно</span>
+            {formatSlotTime(psychologist.next_available_at)}
+          </p>
+        ) : (
+          <p className="psy-card__next psy-card__next--none">Свободных окон пока нет</p>
+        )}
+        <Link className="button button--secondary" href={href}>
+          {psychologist.next_available_at ? "Выбрать время" : "Открыть профиль"}
+        </Link>
+      </div>
     </article>
   );
 }

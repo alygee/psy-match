@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import { cache } from "react";
 
 import { fetchPsychologist } from "@/features/catalog/api";
-import { formatLabels, formatList, formatPrice, formatSlotTime } from "@/features/catalog/format";
+import { formatClock, formatLabels, formatList, formatPrice, groupByDay, initials } from "@/features/catalog/format";
 import { buildProfileMetadata } from "@/features/profile/metadata";
 import { siteUrl } from "@/lib/site";
 
@@ -22,42 +22,54 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
 export default async function PsychologistPage({ params }: { params: Params }) {
   const profile = await loadProfile((await params).slug);
   if (!profile) notFound();
+  const days = groupByDay(profile.slots);
 
   return (
     <main className="workspace">
-      <article className="panel">
-        <Link className="back-link" href="/">← Все специалисты</Link>
-        <h1>{profile.display_name}</h1>
-        <dl className="profile-facts">
-          <div><dt>Стоимость</dt><dd>{formatPrice(profile.price_rub)}</dd></div>
-          <div><dt>Формат</dt><dd>{formatList(profile.formats)}</dd></div>
-          <div><dt>Район</dt><dd>{profile.neighborhood}</dd></div>
-        </dl>
-        <p className="profile-bio">{profile.bio}</p>
-        <section className="profile-slots">
-          <h2>Свободное время</h2>
-          <p className="panel__intro">Время указано по Москве (совпадает с Казанью).</p>
-          {profile.slots.length ? (
-            <ul>
-              {profile.slots.map((slot) => (
-                <li key={slot.id}>
-                  <span>{formatSlotTime(slot.starts_at)}</span>
-                  <span className="slot-format">{formatLabels[slot.format]}</span>
-                  <Link
-                    className="button button--secondary"
-                    href={`/requests/new?psychologist=${profile.slug}&slot=${slot.id}`}
-                    aria-label={`Записаться на ${formatSlotTime(slot.starts_at)}`}
-                  >
-                    Записаться
-                  </Link>
-                </li>
-              ))}
-            </ul>
+      <div className="profile">
+        <article className="profile__main">
+          <Link className="back-link" href="/">← Все специалисты</Link>
+          <div className="profile__head">
+            <div className="avatar avatar--large" aria-hidden="true">{initials(profile.display_name)}</div>
+            <h1>{profile.display_name}</h1>
+          </div>
+          <dl className="profile-facts">
+            <div><dt>Стоимость сессии</dt><dd>{formatPrice(profile.price_rub)}</dd></div>
+            <div><dt>Формат</dt><dd>{formatList(profile.formats)}</dd></div>
+            <div><dt>Район</dt><dd>{profile.neighborhood}</dd></div>
+          </dl>
+          <h2 className="profile__subhead">О специалисте</h2>
+          <p className="profile-bio">{profile.bio}</p>
+        </article>
+
+        <aside className="profile-slots" aria-labelledby="slots-title">
+          <h2 id="slots-title">Записаться</h2>
+          <p className="profile-slots__hint">Выберите время — оно закрепится за вами, пока психолог подтверждает запрос. Время московское (как в Казани).</p>
+          {days.length ? (
+            days.map(({ day, items }) => (
+              <section className="slot-day" key={day}>
+                <h3>{day}</h3>
+                <ul className="slot-grid">
+                  {items.map((slot) => (
+                    <li key={slot.id}>
+                      <Link
+                        className="slot-chip"
+                        href={`/requests/new?psychologist=${profile.slug}&slot=${slot.id}`}
+                        aria-label={`Записаться на ${day}, ${formatClock(slot.starts_at)}, ${formatLabels[slot.format]}`}
+                      >
+                        <strong>{formatClock(slot.starts_at)}</strong>
+                        <span>{formatLabels[slot.format]}</span>
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            ))
           ) : (
-            <p>Свободных окон пока нет.</p>
+            <p className="profile-slots__empty">Свободных окон пока нет. Загляните позже или выберите <Link href="/">другого специалиста</Link>.</p>
           )}
-        </section>
-      </article>
+        </aside>
+      </div>
     </main>
   );
 }

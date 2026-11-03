@@ -23,11 +23,13 @@ export default async function NewRequestPage({ searchParams }: { searchParams: S
           <>
             <Link className="back-link" href={`/psychologists/${profile.slug}`}>← {profile.display_name}</Link>
             <h1>Запрос консультации</h1>
-            <p className="panel__intro">
-              {formatSlotTime(slot.starts_at)} · {formatLabels[slot.format]} · {formatPrice(profile.price_rub)}
-              <br />
-              Оплата — напрямую психологу. Регистрация не нужна: оставьте имя и один способ связи.
-            </p>
+            <dl className="booking-summary">
+              <div><dt>Специалист</dt><dd>{profile.display_name}</dd></div>
+              <div><dt>Время</dt><dd>{formatSlotTime(slot.starts_at)}</dd></div>
+              <div><dt>Формат</dt><dd>{formatLabels[slot.format]}</dd></div>
+              <div><dt>Стоимость</dt><dd>{formatPrice(profile.price_rub)}, оплата напрямую психологу</dd></div>
+            </dl>
+            <p className="panel__intro">Регистрация не нужна. Оставьте имя и один способ связи — психолог подтвердит время в течение трёх рабочих часов.</p>
             <BookingForm slot={slot} psychologistSlug={profile.slug} />
           </>
         ) : (

@@ -34,3 +34,25 @@ export function dayRange(date: string): { from: string; to: string } | null {
   const end = new Date(start.getTime() + 24 * 60 * 60 * 1000);
   return { from: start.toISOString(), to: end.toISOString() };
 }
+
+export function initials(name: string): string {
+  return name.split(/\s+/).filter(Boolean).slice(0, 2).map((part) => part[0]!.toUpperCase()).join("");
+}
+
+export function formatDayLabel(iso: string): string {
+  return new Intl.DateTimeFormat("ru-RU", { timeZone: TIME_ZONE, weekday: "long", day: "numeric", month: "long" }).format(new Date(iso));
+}
+
+export function formatClock(iso: string): string {
+  return new Intl.DateTimeFormat("ru-RU", { timeZone: TIME_ZONE, hour: "2-digit", minute: "2-digit" }).format(new Date(iso));
+}
+
+/** Группирует слоты по календарному дню в Казани, сохраняя порядок. */
+export function groupByDay<T extends { starts_at: string }>(items: T[]): { day: string; items: T[] }[] {
+  const groups = new Map<string, T[]>();
+  for (const item of items) {
+    const day = formatDayLabel(item.starts_at);
+    groups.set(day, [...(groups.get(day) ?? []), item]);
+  }
+  return [...groups].map(([day, grouped]) => ({ day, items: grouped }));
+}

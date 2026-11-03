@@ -4,11 +4,13 @@ from sqlalchemy.orm import Session
 from app.models.user import User, UserRole
 from app.security.passwords import hash_password
 
+MIN_PASSWORD_LENGTH = 12
+
 
 def create_admin(db: Session, email: str, password: str) -> User:
     normalized_email = email.strip().lower()
-    if len(password) < 12:
-        raise ValueError("Password must be at least 12 characters")
+    if len(password) < MIN_PASSWORD_LENGTH:
+        raise ValueError(f"Password must be at least {MIN_PASSWORD_LENGTH} characters")
     if db.scalar(select(User.id).where(User.email == normalized_email)):
         raise ValueError("An account with this email already exists")
 
