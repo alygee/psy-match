@@ -1,0 +1,43 @@
+from datetime import datetime
+from enum import Enum
+
+from sqlalchemy import DateTime, ForeignKey, Integer, String
+from sqlalchemy import Enum as SqlEnum
+from sqlalchemy.orm import Mapped, mapped_column
+
+from app.db.base import Base
+
+
+def str_enum(enum_cls: type[Enum]) -> SqlEnum:
+    return SqlEnum(enum_cls, native_enum=False, values_callable=lambda items: [i.value for i in items])
+
+
+class BookingStatus(str, Enum):
+    AWAITING_PSYCHOLOGIST = "awaiting_psychologist"
+    AWAITING_CLIENT = "awaiting_client"
+    CONFIRMED = "confirmed"
+    DECLINED = "declined"
+    EXPIRED = "expired"
+    CANCELLED = "cancelled"
+
+
+class ContactType(str, Enum):
+    PHONE = "phone"
+    EMAIL = "email"
+
+
+class BookingRequest(Base):
+    """Гостевая заявка. Сознательно без полей для свободного текста о причинах обращения."""
+
+    __tablename__ = "booking_requests"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    psychologist_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
+    slot_id: Mapped[int] = mapped_column(ForeignKey("slots.id"), index=True)
+    format: Mapped[str] = mapped_column(String(16))
+    client_name: Mapped[str] = mapped_column(String(120))
+    contact_type: Mapped[ContactType] = mapped_column(str_enum(ContactType))
+    contact_value: Mapped[str] = mapped_column(String(320))
+    status: Mapped[BookingStatus] = mapped_column(str_enum(BookingStatus), index=True)
+    psychologist_deadline_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))

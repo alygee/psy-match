@@ -21,14 +21,24 @@ const ivan = {
   neighborhood: "Ново-Савиновский район",
   next_available_at: "2030-01-03T09:00:00Z",
 };
-const slots = [{ id: 11, starts_at: "2030-01-01T07:00:00Z", ends_at: "2030-01-01T08:00:00Z", format: "offline" }];
+const slots = [
+  { id: 11, starts_at: "2030-01-01T07:00:00Z", ends_at: "2030-01-01T08:00:00Z", format: "offline" },
+  { id: 12, starts_at: "2030-01-02T07:00:00Z", ends_at: "2030-01-02T08:00:00Z", format: "online" },
+];
+const MANAGE_TOKEN = "mock-manage-token-123";
+
+async function readJson(req) {
+  let raw = "";
+  for await (const chunk of req) raw += chunk;
+  return JSON.parse(raw || "{}");
+}
 
 function send(res, status, body) {
   res.writeHead(status, { "content-type": "application/json" });
   res.end(JSON.stringify(body));
 }
 
-createServer((req, res) => {
+createServer(async (req, res) => {
   const url = new URL(req.url, `http://127.0.0.1:${port}`);
   if (url.pathname === "/api/v1/health") return send(res, 200, { status: "ok" });
   if (url.pathname === "/api/v1/public/psychologists") {
@@ -41,5 +51,28 @@ createServer((req, res) => {
     return send(res, 200, items);
   }
   if (url.pathname === "/api/v1/public/psychologists/anna-smirnova") return send(res, 200, { ...anna, slots });
+  if (url.pathname === "/api/v1/booking-requests" && req.method === "POST") {
+    const body = await readJson(req);
+    const allowed = ["slot_id", "format", "client_name", "contact_type", "contact_value"];
+    if (Object.keys(body).some((key) => !allowed.includes(key))) return send(res, 422, { detail: "extra field" });
+    // Слот 12 в моке «уже занят» другим клиентом.
+    if (body.slot_id === 12) {
+      return send(res, 409, {
+        detail: { message: "Это время уже занято. Выберите другое свободное время.", available_slots: [slots[0]] },
+      });
+    }
+    return send(res, 201, { request_id: 1, status: "awaiting_psychologist", manage_token: MANAGE_TOKEN });
+  }
+  if (url.pathname === `/api/v1/booking-requests/manage/${MANAGE_TOKEN}`) {
+    return send(res, 200, {
+      status: "awaiting_psychologist",
+      psychologist_name: anna.display_name,
+      psychologist_slug: anna.slug,
+      format: "offline",
+      starts_at: slots[0].starts_at,
+      ends_at: slots[0].ends_at,
+      psychologist_deadline_at: "2030-01-01T10:00:00Z",
+    });
+  }
   return send(res, 404, { detail: "Not found" });
 }).listen(port, "127.0.0.1");

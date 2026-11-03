@@ -2,8 +2,11 @@ from logging.config import fileConfig
 
 from sqlalchemy import engine_from_config, pool
 
+import app.models.booking_request
 import app.models.psychologist_profile
+import app.models.request_token
 import app.models.slot
+import app.models.status_history
 import app.models.user
 import app.models.user_session  # noqa: F401
 from alembic import context

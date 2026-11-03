@@ -12,7 +12,7 @@ from app.schemas.public import (
 )
 
 
-def _available_slots(
+def available_slots(
     db: Session,
     psychologist_ids: list[int],
     *,
@@ -36,9 +36,18 @@ def _available_slots(
     return list(db.scalars(query.order_by(Slot.starts_at, Slot.id)))
 
 
-def _as_utc(value: datetime) -> datetime:
+def as_utc(value: datetime) -> datetime:
     # SQLite теряет tzinfo; значения всегда хранятся в UTC.
     return value if value.tzinfo else value.replace(tzinfo=UTC)
+
+
+def public_slot(slot: Slot) -> PublicSlot:
+    return PublicSlot(
+        id=slot.id,
+        starts_at=as_utc(slot.starts_at),
+        ends_at=as_utc(slot.ends_at),
+        format=slot.format.value,
+    )
 
 
 def _summary(profile: PsychologistProfile, next_slot: Slot | None) -> dict[str, object]:
@@ -49,7 +58,7 @@ def _summary(profile: PsychologistProfile, next_slot: Slot | None) -> dict[str, 
         "price_rub": profile.price_rub,
         "formats": profile.formats,
         "neighborhood": profile.neighborhood,
-        "next_available_at": _as_utc(next_slot.starts_at) if next_slot else None,
+        "next_available_at": as_utc(next_slot.starts_at) if next_slot else None,
     }
 
 
@@ -70,7 +79,7 @@ def list_public_psychologists(
     if slot_format is not None:
         profiles = [p for p in profiles if slot_format.value in p.formats]
 
-    slots = _available_slots(
+    slots = available_slots(
         db,
         [p.user_id for p in profiles],
         slot_format=slot_format,
@@ -98,18 +107,10 @@ def get_public_psychologist(db: Session, slug: str) -> PublicPsychologistProfile
     )
     if profile is None:
         return None
-    slots = _available_slots(db, [profile.user_id])
+    slots = available_slots(db, [profile.user_id])
     return PublicPsychologistProfile.model_validate(
         {
             **_summary(profile, slots[0] if slots else None),
-            "slots": [
-                PublicSlot(
-                    id=s.id,
-                    starts_at=_as_utc(s.starts_at),
-                    ends_at=_as_utc(s.ends_at),
-                    format=s.format.value,
-                )
-                for s in slots
-            ],
+            "slots": [public_slot(s) for s in slots],
         }
     )

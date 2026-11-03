@@ -121,13 +121,13 @@
 
 **Интерфейсы:** `POST /api/v1/booking-requests` принимает `{slot_id, format, client_name, contact_type, contact_value}` и возвращает `{request_id, status, manage_token}`. Уникальный токен клиента хранится только в виде хеша. API использует транзакцию и условный переход слота `AVAILABLE → HELD`.
 
-- [ ] Написать `test_guest_can_request_available_slot`, `test_contact_type_requires_matching_value`, `test_request_does_not_store_free_text`, `test_two_concurrent_requests_only_hold_slot_once`, `test_request_hides_pii_from_response_url_and_logs`.
-- [ ] Запустить `uv run --directory backend pytest tests/test_booking_creation.py -q`; до реализации проверки должны падать.
-- [ ] Создать модель заявки/истории статусов/токена; транзакционно создать заявку и удержать слот. При конфликте вернуть HTTP 409 с безопасным сообщением и актуальным списком доступных интервалов.
-- [ ] Рассчитать `psychologist_deadline_at` в рабочих часах `Europe/Moscow`, приостанавливая таймер вне 08:00–20:00.
-- [ ] Собрать форму без клиентской регистрации и страницы статуса/управления по непрозрачному токену; не помещать персональные данные в URL или события аналитики.
-- [ ] Запустить backend-тесты и `pnpm --dir frontend exec playwright test --project=chromium`; проверить гонку минимум двумя реальными запросами к тестовой PostgreSQL.
-- [ ] Зафиксировать `feat(booking): create guest request with atomic slot hold`.
+- [x] Написать `test_guest_can_request_available_slot`, `test_contact_type_requires_matching_value`, `test_request_does_not_store_free_text`, `test_two_concurrent_requests_only_hold_slot_once`, `test_request_hides_pii_from_response_url_and_logs`.
+- [x] Запустить `uv run --directory backend pytest tests/test_booking_creation.py -q`; до реализации проверки должны падать.
+- [x] Создать модель заявки/истории статусов/токена; транзакционно создать заявку и удержать слот. При конфликте вернуть HTTP 409 с безопасным сообщением и актуальным списком доступных интервалов.
+- [x] Рассчитать `psychologist_deadline_at` в рабочих часах `Europe/Moscow`, приостанавливая таймер вне 08:00–20:00.
+- [x] Собрать форму без клиентской регистрации и страницы статуса/управления по непрозрачному токену; не помещать персональные данные в URL или события аналитики.
+- [x] Запустить backend-тесты и `pnpm --dir frontend exec playwright test --project=chromium`; проверить гонку минимум двумя реальными запросами к тестовой PostgreSQL.
+- [x] Зафиксировать `feat(booking): create guest request with atomic slot hold`.
 
 ### Задача 6 — US-PSY-02: психолог обрабатывает запрос и подтверждает/предлагает время
 

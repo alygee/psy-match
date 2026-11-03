@@ -1,0 +1,32 @@
+from fastapi import APIRouter, Depends, HTTPException
+from sqlalchemy.orm import Session
+
+from app.db.session import get_db_session
+from app.schemas.booking import (
+    BookingCreatedResponse,
+    BookingCreateRequest,
+    BookingStatusResponse,
+)
+from app.services import bookings
+
+router = APIRouter(prefix="/booking-requests", tags=["booking"])
+
+
+@router.post("", status_code=201, response_model=BookingCreatedResponse)
+def create_booking_request(
+    data: BookingCreateRequest,
+    db: Session = Depends(get_db_session),
+) -> BookingCreatedResponse:
+    request, token = bookings.create_booking_request(db, data)
+    return BookingCreatedResponse(request_id=request.id, status=request.status.value, manage_token=token)
+
+
+@router.get("/manage/{token}", response_model=BookingStatusResponse)
+def get_booking_request_status(
+    token: str,
+    db: Session = Depends(get_db_session),
+) -> BookingStatusResponse:
+    status = bookings.get_request_status(db, token)
+    if status is None:
+        raise HTTPException(status_code=404, detail="Request not found")
+    return status

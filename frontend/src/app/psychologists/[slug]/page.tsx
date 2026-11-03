@@ -43,6 +43,13 @@ export default async function PsychologistPage({ params }: { params: Params }) {
                 <li key={slot.id}>
                   <span>{formatSlotTime(slot.starts_at)}</span>
                   <span className="slot-format">{formatLabels[slot.format]}</span>
+                  <Link
+                    className="button button--secondary"
+                    href={`/requests/new?psychologist=${profile.slug}&slot=${slot.id}`}
+                    aria-label={`Записаться на ${formatSlotTime(slot.starts_at)}`}
+                  >
+                    Записаться
+                  </Link>
                 </li>
               ))}
             </ul>

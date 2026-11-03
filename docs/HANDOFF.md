@@ -2,19 +2,19 @@
 
 **Состояние на:** 3 ноября 2026 года  
 **Рабочая ветка:** `codex/mvp-implementation`  
-**Последний коммит:** `feat(catalog): publish seo-friendly psychologist pages`  
+**Последний коммит:** `feat(booking): create guest request with atomic slot hold`  
 **Рабочее дерево:** чистое.  
-**Следующий шаг:** Task 5 — US-CLIENT-02, гостевая заявка с атомарным удержанием слота.
+**Следующий шаг:** Task 6 — US-PSY-02, психолог обрабатывает заявку и подтверждает/предлагает время.
 
 ## Как продолжить
 
 1. Откройте этот документ, затем [план реализации](superpowers/plans/2026-11-03-mvp-user-story-implementation.md), [спецификацию](superpowers/specs/2026-11-03-mvp-platform-design.md) и [User Story Map](USER-STORY-MAP.md).
-2. Начните с Task 5 в плане. Пользователь одобрил план, pnpm и выбранный стек; ранее он разрешил выполнять необходимые команды самостоятельно.
-3. Сначала напишите проверки из Task 5 и убедитесь, что они падают, затем реализуйте модель заявки, API и форму.
-4. После реализации обновите чекбоксы плана, `PROJECT.md`, `LOG.md` и этот handoff. Сохраните результат коммитом `feat(booking): create guest request with atomic slot hold`.
+2. Начните с Task 6 в плане. Пользователь одобрил план, pnpm и выбранный стек; ранее он разрешил выполнять необходимые команды самостоятельно.
+3. Сначала напишите проверки из Task 6 и убедитесь, что они падают, затем реализуйте переходы статусов, задачу истечения сроков и UI кабинета.
+4. После реализации обновите чекбоксы плана, `PROJECT.md`, `LOG.md` и этот handoff. Сохраните результат коммитом `feat(psychologist): respond to booking requests`.
 5. Не начинайте следующую историю автоматически, если пользователь попросит остановиться на конкретной границе.
 
-**Task 5 ещё не начиналась.** В плане миграция названа `0002_booking_requests`, но `0002` уже занят слотами — используйте `0003_booking_requests`.
+**Task 6 ещё не начиналась.** В плане упомянут `backend/tests/test_business_clock.py`; базовые тесты рабочих часов уже есть в `backend/tests/test_clock.py`, а функция — `app.services.clock.add_business_hours` (отдельный `sla.py` можно не создавать, если он будет только обёрткой).
 
 ## Цель продукта и рамки MVP
 
@@ -63,14 +63,22 @@
 - `sitemap.xml` и `robots.txt` динамические, абсолютные URL берутся из `SITE_URL` (добавлена в `.env.example` и compose). Кабинеты, `/login`, `/change-password` закрыты `Disallow` и `noindex` через layout-файлы; `/requests` заранее в `Disallow` для страниц заявки.
 - E2E публичных страниц работают против мок-API `frontend/e2e/mock-public-api.mjs` (порт 8100), который Playwright поднимает вторым webServer. Vitest получил алиас `@/`.
 
-## Следующая история: Task 5 — US-CLIENT-02
+### Task 5 — US-CLIENT-02 (`feat(booking): create guest request with atomic slot hold`)
 
-- `POST /api/v1/booking-requests` принимает `{slot_id, format, client_name, contact_type, contact_value}` и возвращает `{request_id, status, manage_token}`; токен хранится только хешем.
-- Транзакционный условный переход слота `AVAILABLE → HELD`; конфликт — HTTP 409 с безопасным сообщением и актуальными свободными интервалами.
-- `psychologist_deadline_at` считается в рабочих часах 08:00–20:00 `Europe/Moscow`.
-- Форма без регистрации, ровно один способ связи, без свободного текста; персональные данные не попадают в URL и аналитику. Страницы заявки — под `/requests` (уже в robots `Disallow`), добавить им `noindex`.
-- Обязательно проверить гонку минимум двумя реальными запросами к PostgreSQL (до сих пор тесты только на SQLite).
-- Профиль уже отдаёт `slots[].id`; кнопку записи можно добавить на `frontend/src/app/psychologists/[slug]/page.tsx`.
+- Модели `BookingRequest` (статусы `awaiting_psychologist`, `awaiting_client`, `confirmed`, `declined`, `expired`, `cancelled`), `RequestToken` (только SHA-256), `StatusHistory` (таблица `booking_status_history`, актор `client/psychologist/admin/system`); миграция `0003_booking_requests`.
+- `POST /api/v1/booking-requests`: `extra="forbid"`, ровно один контакт, телефон нормализуется к `+7XXXXXXXXXX`, формат должен совпадать с форматом слота, профиль должен быть опубликован. Захват слота — условный UPDATE `available → held` (и только будущий слот) в одной транзакции с заявкой, токеном и историей. Конфликт: 409, `detail = {message, available_slots}`.
+- `psychologist_deadline_at = add_business_hours(now, 3h)` — окно 08:00–20:00 `Europe/Moscow` ежедневно.
+- `GET /api/v1/booking-requests/manage/{token}` — статус для клиента без имени, контакта и адреса. Логи — только id.
+- Фронтенд: «Записаться» в профиле → `/requests/new?psychologist=&slot=` → `/requests/manage/[token]`. Раздел `/requests` — noindex и `referrer: no-referrer`. `ApiError` теперь хранит `body`.
+- Гонка проверена на PostgreSQL: `TEST_DATABASE_URL=postgresql+psycopg://psychology:psychology@localhost:5432/agregator_test uv run --directory backend pytest -k concurrent` (БД создаётся вручную через `psql ... CREATE DATABASE agregator_test`), плюс 6 параллельных HTTP-запросов к uvicorn.
+
+## Следующая история: Task 6 — US-PSY-02
+
+- `GET /api/v1/psychologist/booking-requests`; `POST .../{id}/confirm`, `.../{id}/propose-time` (`{alternative_slot_id}`), `.../{id}/decline`. Переходы выполняет только психолог — владелец заявки.
+- Подтверждение: статус `awaiting_client`, дедлайн клиента +3 рабочих часа (понадобится поле вроде `client_deadline_at` и миграция `0004`). Альтернатива: исходный слот сразу освобождается, альтернативный атомарно удерживается.
+- Идемпотентная задача `uv run python -m app.jobs.expire_requests` закрывает просроченные заявки и освобождает слоты ровно один раз (условный UPDATE по статусу).
+- UI кабинета `/psychologist/requests` с таймером SLA; контакт клиента психологу показывать только если это предусмотрено спецификацией (по спецификации клиенту пишет администратор).
+- Каждый переход пишет `StatusHistory`. Telegram-уведомления — в Task 9, но точки вызова удобно предусмотреть уже сейчас.
 
 ## Стек и команды
 
@@ -83,17 +91,17 @@
 
 ## Последние проверки и ограничения
 
-На последнем прогоне после US-CLIENT-01:
+На последнем прогоне после US-CLIENT-02:
 
-- `pytest`: 21 passed.
+- `pytest`: 44 passed (плюс тест гонки на PostgreSQL 17).
 - Vitest: 4 passed.
-- Playwright: 11 passed.
+- Playwright: 14 passed.
 - Ruff, ESLint и `tsc --noEmit` прошли.
 - Next.js production build прошёл.
 - Alembic сообщил `No new upgrade operations detected`.
 - Docker Compose config валиден.
 
-Backend-тесты и проверка схемы выполнялись на SQLite; контейнер PostgreSQL и реальные PostgreSQL-конкурентные сценарии пока не запускались. Проверить гонки на PostgreSQL в истории атомарного захвата слота.
+Основные backend-тесты выполняются на SQLite; гонка захвата слота и миграции `0001–0003` проверены также на PostgreSQL 17 из `infra/compose.yaml`. Новые атомарные переходы (альтернатива, истечение) стоит так же прогонять через `TEST_DATABASE_URL`.
 
 ## Связанные документы
 
