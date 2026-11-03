@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { FormEvent, useEffect, useState } from "react";
 
 import { apiRequest } from "@/lib/api";
@@ -125,7 +126,7 @@ export default function PsychologistSchedulePage() {
       <section className="panel">
         <div className="landing__eyebrow">Кабинет психолога</div>
         <h1>Моё расписание</h1>
-        <p className="panel__intro">Добавляйте свободные интервалы. Удерживаемые и подтверждённые интервалы нельзя редактировать.</p>
+        <p className="panel__intro">Добавляйте свободные интервалы. Удерживаемые и подтверждённые интервалы нельзя редактировать. <Link href="/psychologist/requests">Заявки</Link></p>
         {error && <p className="form__error" role="alert">{error}</p>}
         {notice && <p className="form__success" role="status">{notice}</p>}
         <button className="button" onClick={() => { setEditingId(null); setShowForm(true); setError(""); }} type="button">

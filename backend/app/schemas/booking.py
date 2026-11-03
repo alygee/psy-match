@@ -64,3 +64,30 @@ class BookingStatusResponse(BaseModel):
     starts_at: datetime
     ends_at: datetime
     psychologist_deadline_at: datetime | None
+
+
+class BookingSlot(BaseModel):
+    id: int
+    starts_at: datetime
+    ends_at: datetime
+    format: str
+
+
+class PsychologistBookingResponse(BaseModel):
+    """Заявка в кабинете психолога. Контакт клиента не отдаётся: связь ведёт администратор."""
+
+    id: int
+    status: str
+    client_name: str
+    format: str
+    slot: BookingSlot
+    alternative_proposed: bool
+    psychologist_deadline_at: datetime | None
+    client_deadline_at: datetime | None
+    created_at: datetime
+
+
+class ProposeTimeRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    alternative_slot_id: int = Field(ge=1)

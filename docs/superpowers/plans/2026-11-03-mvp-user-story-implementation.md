@@ -135,13 +135,13 @@
 
 **Интерфейсы:** `GET /api/v1/psychologist/booking-requests`; `POST /api/v1/psychologist/booking-requests/{id}/confirm`; `POST .../{id}/propose-time` с `{alternative_slot_id}`; `POST .../{id}/decline`. Только владелец заявки может выполнить переход.
 
-- [ ] Написать `test_request_visible_only_to_assigned_psychologist`, `test_confirm_moves_request_to_waiting_client`, `test_proposal_releases_original_and_holds_alternative`, `test_deadline_pauses_at_2000_and_resumes_at_0800`, `test_expired_request_releases_slot_once`.
-- [ ] Запустить `uv run --directory backend pytest tests/test_psychologist_booking_actions.py tests/test_business_clock.py -q`; ожидается отказ до реализации.
-- [ ] Реализовать разрешённые переходы статусов и транзакционные изменения слотов; при подтверждении психолога установить новый дедлайн клиента на 3 рабочих часа.
-- [ ] Реализовать идемпотентную периодическую задачу `uv run python -m app.jobs.expire_requests`; задача закрывает просроченные заявки и освобождает слоты один раз.
-- [ ] Добавить UI заявок с таймером SLA и действиями подтверждения/альтернативы/отклонения.
-- [ ] Запустить указанные pytest и `pnpm --dir frontend exec playwright test --project=chromium`; проверить границы 19:00, 20:00 и 08:00 Казани.
-- [ ] Зафиксировать `feat(psychologist): respond to booking requests`.
+- [x] Написать `test_request_visible_only_to_assigned_psychologist`, `test_confirm_moves_request_to_waiting_client`, `test_proposal_releases_original_and_holds_alternative`, `test_deadline_pauses_at_2000_and_resumes_at_0800`, `test_expired_request_releases_slot_once`.
+- [x] Запустить `uv run --directory backend pytest tests/test_psychologist_booking_actions.py tests/test_business_clock.py -q`; ожидается отказ до реализации.
+- [x] Реализовать разрешённые переходы статусов и транзакционные изменения слотов; при подтверждении психолога установить новый дедлайн клиента на 3 рабочих часа.
+- [x] Реализовать идемпотентную периодическую задачу `uv run python -m app.jobs.expire_requests`; задача закрывает просроченные заявки и освобождает слоты один раз.
+- [x] Добавить UI заявок с таймером SLA и действиями подтверждения/альтернативы/отклонения.
+- [x] Запустить указанные pytest и `pnpm --dir frontend exec playwright test --project=chromium`; проверить границы 19:00, 20:00 и 08:00 Казани.
+- [x] Зафиксировать `feat(psychologist): respond to booking requests`.
 
 ### Задача 7 — US-CLIENT-03: клиент подтверждает время без регистрации
 

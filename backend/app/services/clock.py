@@ -12,7 +12,7 @@ def now_utc() -> datetime:
 
 
 def add_business_hours(start: datetime, duration: timedelta) -> datetime:
-    """Прибавляет рабочее время в ежедневном окне 08:00–20:00 по Москве; вне окна таймер стоит."""
+    """Прибавляет рабочее время в окне 08:00–20:00 по Москве (вне окна таймер стоит); результат в UTC."""
     if start.tzinfo is None:
         raise ValueError("start must be timezone-aware")
     current = start.astimezone(BUSINESS_TZ)
@@ -28,6 +28,6 @@ def add_business_hours(start: datetime, duration: timedelta) -> datetime:
             continue
         available = window_end - current
         if remaining <= available:
-            return current + remaining
+            return (current + remaining).astimezone(UTC)
         remaining -= available
         current = window_end

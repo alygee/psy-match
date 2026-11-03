@@ -5,8 +5,10 @@ from sqlalchemy.orm import Session
 from app.db.session import get_db_session
 from app.models.slot import Slot
 from app.models.user import User, UserRole
+from app.schemas.booking import ProposeTimeRequest, PsychologistBookingResponse
 from app.schemas.slot import SlotCreateRequest, SlotResponse, SlotUpdateRequest
 from app.security.sessions import require_role
+from app.services import booking_actions
 from app.services.slots import create_slot, update_available_slot
 
 router = APIRouter(prefix="/psychologist", tags=["psychologist"])
@@ -44,3 +46,39 @@ def edit_slot(
     psychologist: User = Depends(psychologist_required),
 ) -> Slot:
     return update_available_slot(db, slot_id, data, psychologist_id=psychologist.id)
+
+
+@router.get("/booking-requests", response_model=list[PsychologistBookingResponse])
+def list_booking_requests(
+    db: Session = Depends(get_db_session),
+    psychologist: User = Depends(psychologist_required),
+) -> list[PsychologistBookingResponse]:
+    return booking_actions.list_for_psychologist(db, psychologist.id)
+
+
+@router.post("/booking-requests/{request_id}/confirm", response_model=PsychologistBookingResponse)
+def confirm_booking_request(
+    request_id: int,
+    db: Session = Depends(get_db_session),
+    psychologist: User = Depends(psychologist_required),
+) -> PsychologistBookingResponse:
+    return booking_actions.confirm(db, request_id, psychologist.id)
+
+
+@router.post("/booking-requests/{request_id}/propose-time", response_model=PsychologistBookingResponse)
+def propose_booking_time(
+    request_id: int,
+    data: ProposeTimeRequest,
+    db: Session = Depends(get_db_session),
+    psychologist: User = Depends(psychologist_required),
+) -> PsychologistBookingResponse:
+    return booking_actions.propose_time(db, request_id, psychologist.id, data.alternative_slot_id)
+
+
+@router.post("/booking-requests/{request_id}/decline", response_model=PsychologistBookingResponse)
+def decline_booking_request(
+    request_id: int,
+    db: Session = Depends(get_db_session),
+    psychologist: User = Depends(psychologist_required),
+) -> PsychologistBookingResponse:
+    return booking_actions.decline(db, request_id, psychologist.id)

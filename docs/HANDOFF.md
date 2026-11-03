@@ -2,19 +2,19 @@
 
 **Состояние на:** 3 ноября 2026 года  
 **Рабочая ветка:** `codex/mvp-implementation`  
-**Последний коммит:** `feat(booking): create guest request with atomic slot hold`  
+**Последний коммит:** `feat(psychologist): respond to booking requests`  
 **Рабочее дерево:** чистое.  
-**Следующий шаг:** Task 6 — US-PSY-02, психолог обрабатывает заявку и подтверждает/предлагает время.
+**Следующий шаг:** Task 7 — US-CLIENT-03, клиент подтверждает время по ссылке без регистрации.
 
 ## Как продолжить
 
 1. Откройте этот документ, затем [план реализации](superpowers/plans/2026-11-03-mvp-user-story-implementation.md), [спецификацию](superpowers/specs/2026-11-03-mvp-platform-design.md) и [User Story Map](USER-STORY-MAP.md).
-2. Начните с Task 6 в плане. Пользователь одобрил план, pnpm и выбранный стек; ранее он разрешил выполнять необходимые команды самостоятельно.
-3. Сначала напишите проверки из Task 6 и убедитесь, что они падают, затем реализуйте переходы статусов, задачу истечения сроков и UI кабинета.
-4. После реализации обновите чекбоксы плана, `PROJECT.md`, `LOG.md` и этот handoff. Сохраните результат коммитом `feat(psychologist): respond to booking requests`.
+2. Начните с Task 7 в плане. Пользователь одобрил план, pnpm и выбранный стек; ранее он разрешил выполнять необходимые команды самостоятельно.
+3. Сначала напишите проверки из Task 7 и убедитесь, что они падают, затем реализуйте подтверждение клиентом, ссылку на видеовстречу и раскрытие адреса после подтверждения.
+4. После реализации обновите чекбоксы плана, `PROJECT.md`, `LOG.md` и этот handoff. Сохраните результат коммитом `feat(client): confirm appointment without account`.
 5. Не начинайте следующую историю автоматически, если пользователь попросит остановиться на конкретной границе.
 
-**Task 6 ещё не начиналась.** В плане упомянут `backend/tests/test_business_clock.py`; базовые тесты рабочих часов уже есть в `backend/tests/test_clock.py`, а функция — `app.services.clock.add_business_hours` (отдельный `sla.py` можно не создавать, если он будет только обёрткой).
+**Task 7 ещё не начиналась.** В плане API клиента описан как `/api/v1/client-booking/{token}` и страница `/booking/[token]`, но в Task 5 уже сделаны `GET /api/v1/booking-requests/manage/{token}` и страница `/requests/manage/[token]` (раздел `/requests` закрыт от индексации, `referrer: no-referrer`). Разумно расширить их (`POST /api/v1/booking-requests/manage/{token}/confirm`), а не заводить параллельные маршруты.
 
 ## Цель продукта и рамки MVP
 
@@ -72,13 +72,20 @@
 - Фронтенд: «Записаться» в профиле → `/requests/new?psychologist=&slot=` → `/requests/manage/[token]`. Раздел `/requests` — noindex и `referrer: no-referrer`. `ApiError` теперь хранит `body`.
 - Гонка проверена на PostgreSQL: `TEST_DATABASE_URL=postgresql+psycopg://psychology:psychology@localhost:5432/agregator_test uv run --directory backend pytest -k concurrent` (БД создаётся вручную через `psql ... CREATE DATABASE agregator_test`), плюс 6 параллельных HTTP-запросов к uvicorn.
 
-## Следующая история: Task 6 — US-PSY-02
+### Task 6 — US-PSY-02 (`feat(psychologist): respond to booking requests`)
 
-- `GET /api/v1/psychologist/booking-requests`; `POST .../{id}/confirm`, `.../{id}/propose-time` (`{alternative_slot_id}`), `.../{id}/decline`. Переходы выполняет только психолог — владелец заявки.
-- Подтверждение: статус `awaiting_client`, дедлайн клиента +3 рабочих часа (понадобится поле вроде `client_deadline_at` и миграция `0004`). Альтернатива: исходный слот сразу освобождается, альтернативный атомарно удерживается.
-- Идемпотентная задача `uv run python -m app.jobs.expire_requests` закрывает просроченные заявки и освобождает слоты ровно один раз (условный UPDATE по статусу).
-- UI кабинета `/psychologist/requests` с таймером SLA; контакт клиента психологу показывать только если это предусмотрено спецификацией (по спецификации клиенту пишет администратор).
-- Каждый переход пишет `StatusHistory`. Telegram-уведомления — в Task 9, но точки вызова удобно предусмотреть уже сейчас.
+- `app/services/booking_actions.py`: `confirm`, `propose_time`, `decline` — условный UPDATE заявки из `awaiting_psychologist` с проверкой владельца и `psychologist_deadline_at > now`; 404 для чужой заявки, 409 для обработанной/просроченной. Подтверждение и альтернатива ставят `client_deadline_at` (+3 рабочих часа), альтернатива ставит `alternative_proposed=True`, меняет `slot_id`, удерживает новый слот и освобождает исходный в одной транзакции.
+- `app/jobs/expire_requests.py` — идемпотентное закрытие просроченных `awaiting_psychologist`/`awaiting_client` с освобождением слота (`held → available`). В production нужно запускать по расписанию — пока не настроено (Task 10).
+- `add_business_hours` теперь возвращает UTC (на SQLite срок в МСК сдвигался на 3 часа). Тесты подменяют `app.services.clock.now_utc` через monkeypatch.
+- Миграция `0004_booking_responses`. Кабинет `/psychologist/requests` — одна страница со списком и действиями (отдельная страница `[id]` из плана не понадобилась); ссылки между «Заявки» и «Моё расписание».
+- Психолог видит имя клиента, но не контакт. Ссылку на видеовстречу психолог пока добавить не может — это Task 7.
+
+## Следующая история: Task 7 — US-CLIENT-03
+
+- Клиент по токену подтверждает время: `awaiting_client → confirmed` (условный UPDATE с `client_deadline_at > now`), слот `held → confirmed`, запись в `StatusHistory` с актором `client`.
+- `PATCH /api/v1/psychologist/booking-requests/{id}/meeting-link` с `meeting_url` (нужна колонка и миграция `0005`). Ссылку и точный адрес очной встречи (`PsychologistProfile.exact_address`) клиент видит только в статусе `confirmed`.
+- Тест на просроченное подтверждение: двигать `clock.now_utc` как в `tests/test_psychologist_booking_actions.py`.
+- Неверный токен — 404 без каких-либо данных о заявке.
 
 ## Стек и команды
 
@@ -91,17 +98,17 @@
 
 ## Последние проверки и ограничения
 
-На последнем прогоне после US-CLIENT-02:
+На последнем прогоне после US-PSY-02:
 
-- `pytest`: 44 passed (плюс тест гонки на PostgreSQL 17).
-- Vitest: 4 passed.
-- Playwright: 14 passed.
+- `pytest`: 54 passed (плюс тест гонки на PostgreSQL 17).
+- Vitest: 7 passed.
+- Playwright: 17 passed.
 - Ruff, ESLint и `tsc --noEmit` прошли.
 - Next.js production build прошёл.
 - Alembic сообщил `No new upgrade operations detected`.
 - Docker Compose config валиден.
 
-Основные backend-тесты выполняются на SQLite; гонка захвата слота и миграции `0001–0003` проверены также на PostgreSQL 17 из `infra/compose.yaml`. Новые атомарные переходы (альтернатива, истечение) стоит так же прогонять через `TEST_DATABASE_URL`.
+Основные backend-тесты выполняются на SQLite; гонка захвата слота и миграции `0001–0004` проверены также на PostgreSQL 17 из `infra/compose.yaml`. Тест гонки удаляет таблицы, но не `alembic_version`, поэтому для него используйте отдельную базу: `TEST_DATABASE_URL=postgresql+psycopg://psychology:psychology@localhost:5432/agregator_race uv run --directory backend pytest -k concurrent`, а `agregator_test` — для проверки миграций.
 
 ## Связанные документы
 
