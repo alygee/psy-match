@@ -1,7 +1,6 @@
 """Worker доставки уведомлений: `uv run python -m app.jobs.deliver_notifications` (cron раз в минуту)."""
 
 import logging
-import sys
 
 from sqlalchemy.orm import Session
 
@@ -25,8 +24,9 @@ def main() -> None:
     logging.basicConfig(level=logging.INFO)
     sender = get_telegram_sender()
     if sender is None:
-        logger.error("TELEGRAM_BOT_TOKEN and TELEGRAM_CHAT_ID must be set")
-        sys.exit(1)
+        # Например, staging без бота: события копятся в outbox и уйдут после настройки.
+        logger.warning("Telegram is not configured; notifications stay queued")
+        return
     with SessionLocal() as db:
         count = deliver_notifications(db, sender)
     logger.info("delivered %s admin notifications", count)

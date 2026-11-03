@@ -17,6 +17,7 @@ __pycache__/
 .env
 .env.*
 !.env.example
+!.env.production.example
 
 # Local services / generated artifacts
 postgres-data/

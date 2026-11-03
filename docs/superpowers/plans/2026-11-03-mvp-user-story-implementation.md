@@ -188,13 +188,13 @@
 
 **Файлы:** `infra/compose.yaml`, `infra/Caddyfile`, `docs/OPERATIONS-RUNBOOK.md`, `.env.example`, `backend/app/config.py`, `frontend/next.config.ts`.
 
-- [ ] Документировать переменные окружения, создание admin, миграции, backup/restore PostgreSQL, Telegram, истечение заявок и проверку доступности.
-- [ ] Добавить readiness/liveness endpoints и закрыть Swagger/OpenAPI или защитить его на production.
-- [ ] Настроить TLS, same-origin proxy `/api/v1`, production cookies и выключить индексацию preview/staging.
+- [x] Документировать переменные окружения, создание admin, миграции, backup/restore PostgreSQL, Telegram, истечение заявок и проверку доступности.
+- [x] Добавить readiness/liveness endpoints и закрыть Swagger/OpenAPI или защитить его на production.
+- [x] Настроить TLS, same-origin proxy `/api/v1`, production cookies и выключить индексацию preview/staging.
 - [ ] Перед живыми данными выбрать российский hosting provider/region, проверить резервное копирование и согласовать бюджет; пока это не сделано, не подключать реальные заявки.
-- [ ] Выполнить `uv run --directory backend pytest`, `pnpm --dir frontend run test`, `pnpm --dir frontend exec playwright test --project=chromium`, `pnpm --dir frontend run build` и `docker compose -f infra/compose.yaml config`; ожидается отсутствие ошибок.
-- [ ] Провести ручной smoke-check полного потока: опубликованный профиль → заявка → ответ психолога → подтверждение клиента → отмена/перенос → Telegram без данных клиента.
-- [ ] Зафиксировать runbook, контакты ответственных и процедуру остановки/восстановления сервиса; отметить готовность к пилоту только после юридической проверки и назначения администратора на окно 08:00–20:00.
+- [x] Выполнить `uv run --directory backend pytest`, `pnpm --dir frontend run test`, `pnpm --dir frontend exec playwright test --project=chromium`, `pnpm --dir frontend run build` и `docker compose -f infra/compose.yaml config`; ожидается отсутствие ошибок.
+- [ ] Провести ручной smoke-check полного потока: опубликованный профиль → заявка → ответ психолога → подтверждение клиента → отмена/перенос → Telegram без данных клиента. (Выполнено на локальном production-стеке через `infra/scripts/smoke.py`, 10/10; осталось повторить на staging и проверить Telegram с настоящим ботом.)
+- [ ] Зафиксировать runbook, контакты ответственных и процедуру остановки/восстановления сервиса; отметить готовность к пилоту только после юридической проверки и назначения администратора на окно 08:00–20:00. (Runbook и процедуры — `docs/OPERATIONS-RUNBOOK.md`; контакты ответственных, юрист и хостинг ждут решений пользователя.)
 
 ## Review Focus
 

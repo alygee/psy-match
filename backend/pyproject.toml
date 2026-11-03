@@ -12,8 +12,6 @@ dependencies = [
     "psycopg[binary]>=3.3.7",
     "pwdlib[argon2]>=0.3.1",
     "pydantic-settings>=2.16.2",
-    "pytest>=9.2.0",
-    "ruff>=0.17.3",
     "sqlalchemy>=2.1.6",
     "uvicorn>=0.54.0",
 ]
@@ -26,3 +24,9 @@ target-version = "py312"
 
 [tool.ruff.lint]
 extend-ignore = ["B008"]
+
+[dependency-groups]
+dev = [
+    "pytest>=9.2.0",
+    "ruff>=0.17.3",
+]

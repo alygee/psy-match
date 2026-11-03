@@ -2,19 +2,16 @@
 
 **Состояние на:** 3 ноября 2026 года  
 **Рабочая ветка:** `codex/mvp-implementation`  
-**Последний коммит:** `feat(admin): notify booking events in Telegram`  
+**Последний коммит:** `feat(ops): prepare production deployment`  
 **Рабочее дерево:** чистое.  
-**Следующий шаг:** Task 10 — US-OPS-01, подготовка production и запуск. Отдельно — ручная проверка Telegram с тестовым ботом, когда пользователь задаст секреты.
+**Следующий шаг:** MVP реализован и технически готов к развёртыванию. Дальше — решения пользователя (хостинг в РФ, домен, юрист и согласие на обработку ПДн в форме заявки, Telegram-бот, ответственные), затем staging-деплой по `docs/OPERATIONS-RUNBOOK.md` и `infra/scripts/smoke.py`.
 
 ## Как продолжить
 
-1. Откройте этот документ, затем [план реализации](superpowers/plans/2026-11-03-mvp-user-story-implementation.md), [спецификацию](superpowers/specs/2026-11-03-mvp-platform-design.md) и [User Story Map](USER-STORY-MAP.md).
-2. Начните с Task 10 в плане. Пользователь одобрил план, pnpm и выбранный стек; ранее он разрешил выполнять необходимые команды самостоятельно.
-3. Для кода Task 10 (readiness/liveness, закрытие OpenAPI на production, cookies) сначала напишите падающие проверки; runbook и инфраструктуру (Caddy/TLS) проверяйте `docker compose config` и ручным smoke-check.
-4. После реализации обновите чекбоксы плана, `PROJECT.md`, `LOG.md` и этот handoff. Сохраните результат отдельными осмысленными коммитами (например, `feat(ops): ...`, `docs(ops): runbook`).
-5. Не начинайте следующую историю автоматически, если пользователь попросит остановиться на конкретной границе.
-
-**Task 10 ещё не начиналась.** Многие пункты Task 10 требуют решений пользователя (российский хостинг и регион, бюджет, домен, юридическая проверка, ответственный администратор на окно 08:00–20:00) — их нужно запросить, а не выбирать самостоятельно. Если пользователь параллельно держит свой `next dev` на порту 3000, Playwright не сможет поднять второй dev-сервер (Next.js запрещает два dev-сервера в одной папке) — попросите его остановить, не завершайте чужой процесс.
+1. Прочитайте этот документ и [runbook](OPERATIONS-RUNBOOK.md) (раздел «Готовность к пилоту» — что осталось).
+2. Не выбирайте хостинг, домен и юридические тексты самостоятельно — это решения пользователя. Вероятная ближайшая работа в коде: согласие на обработку ПДн и ссылка на политику в форме заявки, когда юрист даст тексты.
+3. Для любой новой функции — TDD, как раньше; e2e требуют свободного порта/папки для `next dev` (если пользователь держит свой `next dev`, попросите остановить, не завершайте чужой процесс).
+4. После изменений обновляйте `PROJECT.md`, `LOG.md`, этот handoff.
 
 ## Цель продукта и рамки MVP
 
@@ -107,12 +104,16 @@
 - Admin: `GET /api/v1/admin/booking-requests?status=` (`app/services/admin_requests.py`, с контактом клиента и `notification_failed`), `POST /api/v1/admin/notifications/test`. Страница `/admin/requests`, ссылки между «Психологи» и «Заявки».
 - Ручная проверка с настоящим ботом не выполнена — нет секретов (единственный открытый пункт Task 9 в плане).
 
-## Следующая история: Task 10 — US-OPS-01
+### Task 10 — US-OPS-01, техническая часть (`feat(ops): prepare production deployment`)
 
-- `docs/OPERATIONS-RUNBOOK.md`: переменные окружения, создание администратора, миграции, backup/restore PostgreSQL, Telegram, задачи `jobs`, проверка доступности, остановка/восстановление.
-- Readiness/liveness (например, `/api/v1/health/live` и `/api/v1/health/ready` с проверкой БД), отключение `/docs` и `/openapi.json` на production (`ENVIRONMENT=production`), `Secure` cookies на production.
-- `infra/Caddyfile`: TLS, проксирование `/api/v1` same-origin, `X-Robots-Tag: noindex` для preview/staging.
-- Требуют решения пользователя: хостинг в РФ и регион, бюджет, домен, юрист (тексты согласия и политики ПДн — в форме заявки согласия пока нет), ответственный администратор.
+- `app/main.py`: `create_app(settings)`; на production без `/docs`/`/openapi.json` и с `Settings.validate_for_production()`. Health: `/api/v1/health`, `/health/live`, `/health/ready` (`app/api/routes/health.py`). Тесты — `tests/test_operations.py`.
+- Dockerfile backend/frontend с целями `dev` (используются `infra/compose.yaml`) и `prod`; `next.config.ts`: `output: "standalone"`, защитные заголовки. pytest/ruff — в `[dependency-groups].dev`.
+- `infra/compose.prod.yaml` + `.env.production.example` (исключён из `.gitignore`), `infra/Caddyfile`, `infra/scripts/{backup,restore}.sh` (переменные `ENV_FILE`, `COMPOSE_PROJECT_NAME`), `infra/scripts/smoke.py` (`INSECURE_TLS=1` для localhost). Порты Caddy — `HTTP_PORT`/`HTTPS_PORT`.
+- Локальная проверка production-стека: `docker compose -p psy-smoke --env-file <env> -f infra/compose.prod.yaml up -d --build` с `SITE_DOMAIN=localhost`, `SITE_URL=https://localhost:8443`, `HTTPS_PORT=8443`; затем `create-admin` и `smoke.py`. После проверки — `down -v` (только для тестового проекта!).
+
+## Что осталось до пилота
+
+См. `docs/OPERATIONS-RUNBOOK.md`, раздел 10. Коротко: хостинг в РФ и бюджет, домен и DNS, юрист (политика ПДн, согласие в форме заявки, уведомление РКН), Telegram-бот (ручная проверка кнопкой «Проверить Telegram»), внешнее зашифрованное хранилище копий, мониторинг, ответственные на окно 08:00–20:00, smoke на staging.
 
 ## Стек и команды
 
@@ -125,9 +126,9 @@
 
 ## Последние проверки и ограничения
 
-На последнем прогоне после US-ADMIN-02:
+На последнем прогоне после подготовки к production:
 
-- `pytest`: 88 passed (плюс два теста гонок на PostgreSQL 17).
+- `pytest`: 99 passed (плюс два теста гонок на PostgreSQL 17).
 - Vitest: 7 passed.
 - Playwright: 29 passed.
 - Ruff, ESLint и `tsc --noEmit` прошли.

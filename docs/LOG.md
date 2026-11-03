@@ -407,3 +407,14 @@
 - Проверки прошли: 88 backend-тестов (гонки также на PostgreSQL), 7 Vitest, 29 Playwright, Ruff, ESLint, tsc, production-сборка, Docker Compose config.
 - Не выполнено: ручная проверка с настоящим тестовым ботом — нужны токен и chat ID.
 - Следующий этап: US-OPS-01 — подготовка production и запуск.
+
+
+## 2026-11-03 — Подготовка к production (US-OPS-01, техническая часть)
+
+- Backend: `create_app(settings)`; `/api/v1/health/live` и `/api/v1/health/ready` (проверка БД, 503 без деталей ошибки); на production закрыты `/docs`, `/redoc`, `/openapi.json`; при старте production отклоняются `SITE_URL` без https, пароль БД по умолчанию и неполная настройка Telegram. pytest и Ruff перенесены в dev-группу зависимостей.
+- Образы: многоэтапные Dockerfile с целями `dev` и `prod`; production — без dev-зависимостей, от непривилегированного пользователя, Next.js `standalone`, без журнала запросов uvicorn (он писал токены заявок открыто).
+- `infra/compose.prod.yaml`: postgres без внешнего порта, одноразовый `migrate`, backend с healthcheck, `jobs`, frontend, Caddy. `infra/Caddyfile`: автоматический TLS, HSTS и защитные заголовки, `/api/v1` напрямую в backend, health-проверки закрыты снаружи, маскировка токенов в журнале, `ROBOTS_TAG` для staging. `SITE_NOINDEX=true` закрывает `robots.txt` целиком.
+- `infra/scripts/backup.sh`/`restore.sh` (pg_dump custom, права 600, проверка читаемости, хранение 14 дней) и `infra/scripts/smoke.py` (10 проверок полного пути через HTTPS). `docs/OPERATIONS-RUNBOOK.md`.
+- Проверено на локальном production-стеке (Caddy, самоподписанный TLS для localhost): smoke 10/10 на чистой базе; копия → удаление данных → восстановление; токены в журналах замаскированы; staging-режим robots. Smoke нашёл и помог исправить три ошибки: Caddy не стартовал с пустым `ACME_EMAIL`, health-проверки были доступны снаружи, uvicorn писал токены заявок в журнал.
+- Проверки прошли: 99 backend-тестов (гонки также на PostgreSQL), 7 Vitest, 29 Playwright, Ruff, ESLint, tsc, production-сборка, конфигурации compose.
+- Открыто (решения пользователя): хостинг в РФ и бюджет, домен, юрист и согласие на обработку ПДн в форме заявки, Telegram-бот, ответственные, внешнее хранилище копий, мониторинг.

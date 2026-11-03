@@ -1,15 +1,19 @@
 from fastapi import FastAPI
 
-from app.api.routes import admin, auth, booking, psychologist, public
-
-app = FastAPI(title="Psychology Platform API", version="0.1.0")
-app.include_router(auth.router, prefix="/api/v1")
-app.include_router(admin.router, prefix="/api/v1")
-app.include_router(public.router, prefix="/api/v1")
-app.include_router(psychologist.router, prefix="/api/v1")
-app.include_router(booking.router, prefix="/api/v1")
+from app.api.routes import admin, auth, booking, health, psychologist, public
+from app.config import Settings, get_settings
 
 
-@app.get("/api/v1/health", tags=["health"])
-def health() -> dict[str, str]:
-    return {"status": "ok"}
+def create_app(settings: Settings | None = None) -> FastAPI:
+    settings = settings or get_settings()
+    if settings.is_production:
+        settings.validate_for_production()
+    # На production схема API и Swagger не публикуются.
+    docs = {} if not settings.is_production else {"docs_url": None, "redoc_url": None, "openapi_url": None}
+    application = FastAPI(title="Psychology Platform API", version="0.1.0", **docs)
+    for router in (health.router, auth.router, admin.router, public.router, psychologist.router, booking.router):
+        application.include_router(router, prefix="/api/v1")
+    return application
+
+
+app = create_app()

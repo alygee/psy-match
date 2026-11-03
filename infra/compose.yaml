@@ -18,6 +18,7 @@ services:
   backend:
     build:
       context: ../backend
+      target: dev
     environment:
       DATABASE_URL: ${DATABASE_URL:-postgresql+psycopg://psychology:psychology@postgres:5432/psychology}
       ENVIRONMENT: development
@@ -25,7 +26,7 @@ services:
       SITE_URL: ${SITE_URL:-http://localhost:3000}
       TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN:-}
       TELEGRAM_CHAT_ID: ${TELEGRAM_CHAT_ID:-}
-    command: uv run uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
+    command: uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
     volumes:
       - ../backend:/app
     depends_on:
@@ -38,6 +39,7 @@ services:
   jobs:
     build:
       context: ../backend
+      target: dev
     environment:
       DATABASE_URL: ${DATABASE_URL:-postgresql+psycopg://psychology:psychology@postgres:5432/psychology}
       UV_PROJECT_ENVIRONMENT: /opt/venv
@@ -58,6 +60,7 @@ services:
   frontend:
     build:
       context: ../frontend
+      target: dev
     environment:
       API_BASE_URL: ${API_BASE_URL:-http://backend:8000}
       SITE_URL: ${SITE_URL:-http://localhost:3000}

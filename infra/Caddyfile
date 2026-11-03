@@ -1,0 +1,46 @@
+# Production/staging reverse proxy. TLS-сертификат Caddy получает автоматически для SITE_DOMAIN.
+# Для локальной проверки: SITE_DOMAIN=localhost (самоподписанный сертификат Caddy).
+{
+	email {$ACME_EMAIL}
+}
+
+{$SITE_DOMAIN} {
+	encode zstd gzip
+
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		X-Content-Type-Options "nosniff"
+		X-Frame-Options "DENY"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		# ROBOTS_TAG="noindex, nofollow" на staging/preview; на production — "all".
+		X-Robots-Tag "{$ROBOTS_TAG:all}"
+		-Server
+	}
+
+	# Служебные проверки не публикуются наружу (доступны внутри сети compose).
+	@internal path /api/v1/health/ready /api/v1/health/live
+	handle @internal {
+		respond 404
+	}
+
+	handle /api/v1/* {
+		reverse_proxy backend:8000
+	}
+
+	handle {
+		reverse_proxy frontend:3000
+	}
+
+	log {
+		output stdout
+		# Токены ссылок управления заявкой и cookie не пишутся в журнал.
+		format filter {
+			wrap json
+			fields {
+				request>uri regexp ^/(api/v1/booking-requests/manage|requests/manage)/[^/?]+ /${1}/[redacted]
+				request>headers>Cookie delete
+				resp_headers>Set-Cookie delete
+			}
+		}
+	}
+}
