@@ -2,19 +2,19 @@
 
 **Состояние на:** 3 ноября 2026 года  
 **Рабочая ветка:** `codex/mvp-implementation`  
-**Последний коммит:** `feat(psychologist): respond to booking requests`  
+**Последний коммит:** `feat(client): confirm appointment without account`  
 **Рабочее дерево:** чистое.  
-**Следующий шаг:** Task 7 — US-CLIENT-03, клиент подтверждает время по ссылке без регистрации.
+**Следующий шаг:** Task 8 — US-CLIENT-04/US-PSY-03, отмена и перенос записи.
 
 ## Как продолжить
 
 1. Откройте этот документ, затем [план реализации](superpowers/plans/2026-11-03-mvp-user-story-implementation.md), [спецификацию](superpowers/specs/2026-11-03-mvp-platform-design.md) и [User Story Map](USER-STORY-MAP.md).
-2. Начните с Task 7 в плане. Пользователь одобрил план, pnpm и выбранный стек; ранее он разрешил выполнять необходимые команды самостоятельно.
-3. Сначала напишите проверки из Task 7 и убедитесь, что они падают, затем реализуйте подтверждение клиентом, ссылку на видеовстречу и раскрытие адреса после подтверждения.
-4. После реализации обновите чекбоксы плана, `PROJECT.md`, `LOG.md` и этот handoff. Сохраните результат коммитом `feat(client): confirm appointment without account`.
+2. Начните с Task 8 в плане. Пользователь одобрил план, pnpm и выбранный стек; ранее он разрешил выполнять необходимые команды самостоятельно.
+3. Сначала напишите проверки из Task 8 и убедитесь, что они падают, затем реализуйте отмену и перенос.
+4. После реализации обновите чекбоксы плана, `PROJECT.md`, `LOG.md` и этот handoff. Сохраните результат коммитом `feat(booking): cancel and reschedule appointments`.
 5. Не начинайте следующую историю автоматически, если пользователь попросит остановиться на конкретной границе.
 
-**Task 7 ещё не начиналась.** В плане API клиента описан как `/api/v1/client-booking/{token}` и страница `/booking/[token]`, но в Task 5 уже сделаны `GET /api/v1/booking-requests/manage/{token}` и страница `/requests/manage/[token]` (раздел `/requests` закрыт от индексации, `referrer: no-referrer`). Разумно расширить их (`POST /api/v1/booking-requests/manage/{token}/confirm`), а не заводить параллельные маршруты.
+**Task 8 ещё не начиналась.** Как и в Task 7, клиентские маршруты плана (`/api/v1/client-booking/{token}/...`, `/booking/[token]`) нужно делать на существующих `/api/v1/booking-requests/manage/{token}/...` и `/requests/manage/[token]`; кабинет психолога — одна страница `/psychologist/requests` (без `[id]`). Тесты `*_creates_admin_notification_event` требуют сущности событий для Telegram, которой ещё нет: либо завести таблицу исходящих событий (outbox) уже здесь, либо перенести эти два теста в Task 9 — решить в начале задачи.
 
 ## Цель продукта и рамки MVP
 
@@ -80,12 +80,20 @@
 - Миграция `0004_booking_responses`. Кабинет `/psychologist/requests` — одна страница со списком и действиями (отдельная страница `[id]` из плана не понадобилась); ссылки между «Заявки» и «Моё расписание».
 - Психолог видит имя клиента, но не контакт. Ссылку на видеовстречу психолог пока добавить не может — это Task 7.
 
-## Следующая история: Task 7 — US-CLIENT-03
+### Task 7 — US-CLIENT-03 (`feat(client): confirm appointment without account`)
 
-- Клиент по токену подтверждает время: `awaiting_client → confirmed` (условный UPDATE с `client_deadline_at > now`), слот `held → confirmed`, запись в `StatusHistory` с актором `client`.
-- `PATCH /api/v1/psychologist/booking-requests/{id}/meeting-link` с `meeting_url` (нужна колонка и миграция `0005`). Ссылку и точный адрес очной встречи (`PsychologistProfile.exact_address`) клиент видит только в статусе `confirmed`.
-- Тест на просроченное подтверждение: двигать `clock.now_utc` как в `tests/test_psychologist_booking_actions.py`.
-- Неверный токен — 404 без каких-либо данных о заявке.
+- `POST /api/v1/booking-requests/manage/{token}/confirm` (`bookings.client_confirm`): условный UPDATE `awaiting_client → confirmed` при `client_deadline_at > now`, затем слот `held → confirmed`; история с актором `client`. Неверный токен — 404 `{"detail": "Request not found"}`, поздно или не в том статусе — 409.
+- `GET .../manage/{token}` теперь отдаёт `client_deadline_at`, `alternative_proposed`, а `exact_address` (очно) и `meeting_url` (онлайн) — только в статусе `confirmed`.
+- `PATCH /api/v1/psychologist/booking-requests/{id}/meeting-link` (`booking_actions.set_meeting_link`): `https://` (иначе 422), только онлайн и активные статусы, только владелец. Колонка `meeting_url`, миграция `0005_meeting_url`.
+- UI: кнопка «Подтверждаю запись» и срок на `/requests/manage/[token]`; ссылка открывается с `rel="noopener noreferrer"`. В кабинете психолога — поле «Ссылка на видеовстречу». Мок-API e2e хранит состояния заявок по токенам (`mock-confirm-online`, `mock-confirm-offline`, `mock-confirm-late`).
+- `expire_requests` подтверждённые заявки не трогает.
+
+## Следующая история: Task 8 — US-CLIENT-04/US-PSY-03
+
+- Отмена (клиент по токену, психолог в кабинете, администратор): статус `cancelled`, слот освобождается (`held`/`confirmed → available`), история с инициатором.
+- Перенос подтверждённой записи: новый статус `reschedule_requested` (добавить в `BookingStatus` и в enum-миграцию — enum хранится строкой с CHECK, `native_enum=False`), старый слот остаётся `confirmed`, новое время удерживается атомарно; при подтверждении нового времени клиентом старый слот освобождается в той же транзакции. Понадобится поле для второго слота (например, `pending_slot_id`).
+- Нужно подумать, как `expire_requests` обрабатывает просроченный перенос: закрыть только предложение и вернуть запись в `confirmed`, не отменяя её.
+- UI с подтверждением необратимых действий; проверить повторный клик и конкурентный захват нового слота (на PostgreSQL через `TEST_DATABASE_URL`).
 
 ## Стек и команды
 
@@ -98,17 +106,17 @@
 
 ## Последние проверки и ограничения
 
-На последнем прогоне после US-PSY-02:
+На последнем прогоне после US-CLIENT-03:
 
-- `pytest`: 54 passed (плюс тест гонки на PostgreSQL 17).
+- `pytest`: 61 passed (плюс тест гонки на PostgreSQL 17).
 - Vitest: 7 passed.
-- Playwright: 17 passed.
+- Playwright: 22 passed.
 - Ruff, ESLint и `tsc --noEmit` прошли.
 - Next.js production build прошёл.
 - Alembic сообщил `No new upgrade operations detected`.
 - Docker Compose config валиден.
 
-Основные backend-тесты выполняются на SQLite; гонка захвата слота и миграции `0001–0004` проверены также на PostgreSQL 17 из `infra/compose.yaml`. Тест гонки удаляет таблицы, но не `alembic_version`, поэтому для него используйте отдельную базу: `TEST_DATABASE_URL=postgresql+psycopg://psychology:psychology@localhost:5432/agregator_race uv run --directory backend pytest -k concurrent`, а `agregator_test` — для проверки миграций.
+Основные backend-тесты выполняются на SQLite; гонка захвата слота и миграции `0001–0005` проверены также на PostgreSQL 17 из `infra/compose.yaml`. Тест гонки удаляет таблицы, но не `alembic_version`, поэтому для него используйте отдельную базу: `TEST_DATABASE_URL=postgresql+psycopg://psychology:psychology@localhost:5432/agregator_race uv run --directory backend pytest -k concurrent`, а `agregator_test` — для проверки миграций.
 
 ## Связанные документы
 

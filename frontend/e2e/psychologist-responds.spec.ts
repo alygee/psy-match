@@ -79,3 +79,19 @@ test("psychologist declines a request", async ({ page }) => {
   await expect(page.getByText("Заявка отклонена", { exact: false })).toBeVisible();
   await expect(page.getByText("Отклонена", { exact: true })).toBeVisible();
 });
+
+test("psychologist adds a meeting link for an online request", async ({ page }) => {
+  await mockApi(page);
+  let saved: unknown;
+  await page.route("**/api/v1/psychologist/booking-requests/7/meeting-link", async (route) => {
+    saved = route.request().postDataJSON();
+    await route.fulfill({ json: { ...baseRequest, meeting_url: (saved as { meeting_url: string }).meeting_url } });
+  });
+  await page.goto("/psychologist/requests");
+
+  await page.getByLabel("Ссылка на видеовстречу").fill("https://telemost.example/j/123");
+  await page.getByRole("button", { name: "Сохранить ссылку" }).click();
+
+  await expect(page.getByText("Ссылка на встречу сохранена", { exact: false })).toBeVisible();
+  expect(saved).toEqual({ meeting_url: "https://telemost.example/j/123" });
+});

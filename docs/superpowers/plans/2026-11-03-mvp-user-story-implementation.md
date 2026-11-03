@@ -149,12 +149,12 @@
 
 **Интерфейсы:** `GET /api/v1/client-booking/{token}` показывает только сведения, нужные клиенту; `POST .../{token}/confirm` подтверждает запись; при тайм-ауте состояние меняется через общую SLA-задачу. Токен действует, пока заявка ожидает действия клиента или открыта для управления записью. `PATCH /api/v1/psychologist/booking-requests/{id}/meeting-link` позволяет психологу добавить `meeting_url`; клиент видит его только после подтверждения записи. Точный адрес очной встречи также раскрывается только после подтверждения.
 
-- [ ] Написать `test_client_confirms_with_valid_token`, `test_invalid_token_reveals_no_booking_data`, `test_confirmation_after_deadline_is_rejected`, `test_client_deadline_is_three_working_hours_after_psychologist_confirmation`, `test_exact_address_and_meeting_url_hidden_until_confirmation`.
-- [ ] Запустить `uv run --directory backend pytest tests/test_client_booking_actions.py -q`; ожидать падение до реализации.
-- [ ] Реализовать клиентский переход в `CONFIRMED`, зафиксировать подтверждённый слот и вернуть точный адрес/внешнюю ссылку для видеосвязи только после перехода; психолог добавляет ссылку в кабинете, клиентские уведомления по телефону/e-mail администратор отправляет вручную.
-- [ ] Добавить страницу подтверждения с понятным статусом и защитой от индексации/referrer leakage.
-- [ ] Запустить pytest и `pnpm --dir frontend exec playwright test --project=chromium`; проверить валидный/истёкший токен и отсутствие точного адреса/ссылки на видеовстречу до подтверждения.
-- [ ] Зафиксировать `feat(client): confirm appointment without account`.
+- [x] Написать `test_client_confirms_with_valid_token`, `test_invalid_token_reveals_no_booking_data`, `test_confirmation_after_deadline_is_rejected`, `test_client_deadline_is_three_working_hours_after_psychologist_confirmation`, `test_exact_address_and_meeting_url_hidden_until_confirmation`.
+- [x] Запустить `uv run --directory backend pytest tests/test_client_booking_actions.py -q`; ожидать падение до реализации.
+- [x] Реализовать клиентский переход в `CONFIRMED`, зафиксировать подтверждённый слот и вернуть точный адрес/внешнюю ссылку для видеосвязи только после перехода; психолог добавляет ссылку в кабинете, клиентские уведомления по телефону/e-mail администратор отправляет вручную.
+- [x] Добавить страницу подтверждения с понятным статусом и защитой от индексации/referrer leakage.
+- [x] Запустить pytest и `pnpm --dir frontend exec playwright test --project=chromium`; проверить валидный/истёкший токен и отсутствие точного адреса/ссылки на видеовстречу до подтверждения.
+- [x] Зафиксировать `feat(client): confirm appointment without account`.
 
 ### Задача 8 — US-CLIENT-04/US-PSY-03: клиент или психолог отменяет/переносит запись
 

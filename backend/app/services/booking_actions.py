@@ -38,6 +38,7 @@ def to_response(request: BookingRequest, slot: Slot) -> PsychologistBookingRespo
             format=slot.format.value,
         ),
         alternative_proposed=request.alternative_proposed,
+        meeting_url=request.meeting_url,
         psychologist_deadline_at=_opt_utc(request.psychologist_deadline_at),
         client_deadline_at=_opt_utc(request.client_deadline_at),
         created_at=as_utc(request.created_at),
@@ -171,6 +172,32 @@ def decline(db: Session, request_id: int, psychologist_id: int) -> PsychologistB
     _release_slot(db, request.slot_id)
     db.commit()
     logger.info("booking declined request_id=%s", request_id)
+    return _load(db, request_id, psychologist_id)
+
+
+ACTIVE_STATUSES = (
+    BookingStatus.AWAITING_PSYCHOLOGIST,
+    BookingStatus.AWAITING_CLIENT,
+    BookingStatus.CONFIRMED,
+)
+
+
+def set_meeting_link(
+    db: Session, request_id: int, psychologist_id: int, meeting_url: str
+) -> PsychologistBookingResponse:
+    request = db.scalar(
+        select(BookingRequest).where(
+            BookingRequest.id == request_id, BookingRequest.psychologist_id == psychologist_id
+        )
+    )
+    if request is None:
+        raise HTTPException(status_code=404, detail="Request not found")
+    if request.format != "online":
+        raise HTTPException(status_code=422, detail="Meeting link is only for online consultations")
+    if request.status not in ACTIVE_STATUSES:
+        raise HTTPException(status_code=409, detail="Request is closed")
+    request.meeting_url = meeting_url
+    db.commit()
     return _load(db, request_id, psychologist_id)
 
 

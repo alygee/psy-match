@@ -30,3 +30,11 @@ def get_booking_request_status(
     if status is None:
         raise HTTPException(status_code=404, detail="Request not found")
     return status
+
+
+@router.post("/manage/{token}/confirm", response_model=BookingStatusResponse)
+def confirm_booking_by_client(
+    token: str,
+    db: Session = Depends(get_db_session),
+) -> BookingStatusResponse:
+    return bookings.client_confirm(db, token)

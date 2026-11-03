@@ -94,17 +94,22 @@ def create_booking_request(db: Session, data: BookingCreateRequest) -> tuple[Boo
     return request, token
 
 
-def get_request_status(db: Session, token: str) -> BookingStatusResponse | None:
-    row = db.execute(
+def _find_by_token(db: Session, token: str):
+    return db.execute(
         select(BookingRequest, Slot, PsychologistProfile)
         .join(RequestToken, RequestToken.request_id == BookingRequest.id)
         .join(Slot, Slot.id == BookingRequest.slot_id)
         .join(PsychologistProfile, PsychologistProfile.user_id == BookingRequest.psychologist_id)
         .where(RequestToken.token_hash == hash_session_token(token))
     ).first()
+
+
+def get_request_status(db: Session, token: str) -> BookingStatusResponse | None:
+    row = _find_by_token(db, token)
     if row is None:
         return None
     request, slot, profile = row
+    confirmed = request.status == BookingStatus.CONFIRMED
     return BookingStatusResponse(
         status=request.status.value,
         psychologist_name=profile.display_name,
@@ -115,4 +120,56 @@ def get_request_status(db: Session, token: str) -> BookingStatusResponse | None:
         psychologist_deadline_at=as_utc(request.psychologist_deadline_at)
         if request.psychologist_deadline_at
         else None,
+        client_deadline_at=as_utc(request.client_deadline_at) if request.client_deadline_at else None,
+        alternative_proposed=request.alternative_proposed,
+        exact_address=profile.exact_address if confirmed and request.format == "offline" else None,
+        meeting_url=request.meeting_url if confirmed and request.format == "online" else None,
     )
+
+
+def client_confirm(db: Session, token: str) -> BookingStatusResponse:
+    """Клиент подтверждает время: заявка → confirmed, слот held → confirmed, атомарно."""
+    row = _find_by_token(db, token)
+    if row is None:
+        raise HTTPException(status_code=404, detail="Request not found")
+    request = row[0]
+    request_id, slot_id = request.id, request.slot_id
+    now = clock.now_utc()
+    result = db.execute(
+        update(BookingRequest)
+        .where(
+            BookingRequest.id == request_id,
+            BookingRequest.status == BookingStatus.AWAITING_CLIENT,
+            BookingRequest.client_deadline_at > now,
+        )
+        .values(status=BookingStatus.CONFIRMED)
+        .execution_options(synchronize_session=False)
+    )
+    if result.rowcount != 1:
+        db.rollback()
+        raise HTTPException(status_code=409, detail="Request cannot be confirmed now")
+    slot_update = db.execute(
+        update(Slot)
+        .where(Slot.id == slot_id, Slot.status == SlotStatus.HELD)
+        .values(status=SlotStatus.CONFIRMED, version=Slot.version + 1)
+        .execution_options(synchronize_session=False)
+    )
+    if slot_update.rowcount != 1:
+        db.rollback()
+        logger.error("held slot missing on client confirm request_id=%s", request_id)
+        raise HTTPException(status_code=409, detail="Request cannot be confirmed now")
+    db.add(
+        StatusHistory(
+            request_id=request_id,
+            from_status=BookingStatus.AWAITING_CLIENT,
+            to_status=BookingStatus.CONFIRMED,
+            actor=StatusActor.CLIENT,
+            changed_at=now,
+        )
+    )
+    db.commit()
+    db.expire_all()
+    logger.info("booking confirmed by client request_id=%s", request_id)
+    status = get_request_status(db, token)
+    assert status is not None
+    return status

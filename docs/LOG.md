@@ -372,3 +372,14 @@
 - Миграция `0004_booking_responses` (`client_deadline_at`, `alternative_proposed`), проверена на SQLite и PostgreSQL (upgrade/downgrade/check).
 - Проверки прошли: 54 backend-теста, гонка на PostgreSQL, 7 Vitest, 17 Playwright, Ruff, ESLint, tsc, production-сборка.
 - Следующий этап: US-CLIENT-03 — клиент подтверждает время по ссылке без регистрации.
+
+
+## 2026-11-03 — Подтверждение записи клиентом (US-CLIENT-03)
+
+- Клиент подтверждает время на странице `/requests/manage/[token]` без регистрации: `POST /api/v1/booking-requests/manage/{token}/confirm` атомарно переводит заявку `awaiting_client → confirmed` (только до `client_deadline_at`) и слот `held → confirmed`, пишет историю с актором `client`.
+- Страница показывает срок подтверждения и пометку, если психолог предложил другое время. Точный адрес (очно) и ссылка на видеовстречу (онлайн) возвращаются API и показываются только после подтверждения.
+- Психолог добавляет ссылку на видеовстречу в кабинете: `PATCH /api/v1/psychologist/booking-requests/{id}/meeting-link`, только `https://`, только для онлайн-заявок и только для активных заявок.
+- Вместо `/api/v1/client-booking/{token}` и `/booking/[token]` из плана расширены уже существующие маршруты заявки из US-CLIENT-02, чтобы не дублировать.
+- Миграция `0005_meeting_url`, проверена на SQLite и PostgreSQL.
+- Проверки прошли: 61 backend-тест, гонка на PostgreSQL, 7 Vitest, 22 Playwright, Ruff, ESLint, tsc, production-сборка.
+- Следующий этап: US-CLIENT-04/US-PSY-03 — отмена и перенос записи.

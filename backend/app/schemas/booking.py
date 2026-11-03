@@ -55,7 +55,7 @@ class BookingCreatedResponse(BaseModel):
 
 
 class BookingStatusResponse(BaseModel):
-    """Состояние заявки для страницы клиента: без контактов, имени и адреса."""
+    """Состояние заявки для страницы клиента: без контактов клиента; адрес и ссылка — после подтверждения."""
 
     status: str
     psychologist_name: str
@@ -64,6 +64,11 @@ class BookingStatusResponse(BaseModel):
     starts_at: datetime
     ends_at: datetime
     psychologist_deadline_at: datetime | None
+    client_deadline_at: datetime | None
+    alternative_proposed: bool
+    # Раскрываются только после подтверждения записи клиентом.
+    exact_address: str | None
+    meeting_url: str | None
 
 
 class BookingSlot(BaseModel):
@@ -82,6 +87,7 @@ class PsychologistBookingResponse(BaseModel):
     format: str
     slot: BookingSlot
     alternative_proposed: bool
+    meeting_url: str | None
     psychologist_deadline_at: datetime | None
     client_deadline_at: datetime | None
     created_at: datetime
@@ -91,3 +97,15 @@ class ProposeTimeRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     alternative_slot_id: int = Field(ge=1)
+
+
+class MeetingLinkRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+
+    meeting_url: str = Field(max_length=500)
+
+    @model_validator(mode="after")
+    def validate_url(self) -> "MeetingLinkRequest":
+        if not re.fullmatch(r"https://[^\s/$.?#][^\s]*", self.meeting_url):
+            raise ValueError("Ссылка должна начинаться с https://")
+        return self

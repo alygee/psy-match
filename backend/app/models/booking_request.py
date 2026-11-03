@@ -41,5 +41,6 @@ class BookingRequest(Base):
     status: Mapped[BookingStatus] = mapped_column(str_enum(BookingStatus), index=True)
     psychologist_deadline_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     client_deadline_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    meeting_url: Mapped[str | None] = mapped_column(String(500))
     alternative_proposed: Mapped[bool] = mapped_column(Boolean, default=False, server_default=false())
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))

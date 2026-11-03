@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useState } from "react";
+import { FormEvent, useCallback, useEffect, useState } from "react";
 
 import { formatLabels, formatSlotTime } from "@/features/catalog/format";
 import type { SlotFormat } from "@/features/catalog/types";
@@ -19,6 +19,7 @@ interface PsychologistRequest {
   format: SlotFormat;
   slot: BookingSlot;
   alternative_proposed: boolean;
+  meeting_url: string | null;
   psychologist_deadline_at: string | null;
   client_deadline_at: string | null;
 }
@@ -79,6 +80,26 @@ export default function PsychologistRequestsPage() {
     return () => { active = false; window.clearInterval(timer); };
   }, [apply]);
 
+  async function saveMeetingLink(id: number, event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const meetingUrl = String(new FormData(event.currentTarget).get("meeting_url") ?? "");
+    setBusyId(id);
+    setError("");
+    setNotice("");
+    try {
+      await apiRequest(`/psychologist/booking-requests/${id}/meeting-link`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ meeting_url: meetingUrl }),
+      });
+      setNotice("Ссылка на встречу сохранена. Клиент увидит её после подтверждения записи.");
+    } catch {
+      setError("Ссылка не сохранена: укажите адрес, начинающийся с https://");
+    }
+    await load().catch(() => undefined);
+    setBusyId(null);
+  }
+
   async function act(id: number, action: "confirm" | "decline" | "propose-time", slotId?: number) {
     setBusyId(id);
     setError("");
@@ -138,6 +159,15 @@ export default function PsychologistRequestsPage() {
                         Отклонить
                       </button>
                     </div>
+                  )}
+                  {request.format === "online" && ["awaiting_psychologist", "awaiting_client", "confirmed"].includes(request.status) && (
+                    <form className="meeting-link" onSubmit={(event) => saveMeetingLink(request.id, event)}>
+                      <label className="field">
+                        Ссылка на видеовстречу
+                        <input defaultValue={request.meeting_url ?? ""} name="meeting_url" placeholder="https://" required type="url" />
+                      </label>
+                      <button className="button button--secondary" disabled={busyId === request.id} type="submit">Сохранить ссылку</button>
+                    </form>
                   )}
                   {actionable && proposingId === request.id && (
                     <div className="request-card__proposal">

@@ -5,7 +5,11 @@ from sqlalchemy.orm import Session
 from app.db.session import get_db_session
 from app.models.slot import Slot
 from app.models.user import User, UserRole
-from app.schemas.booking import ProposeTimeRequest, PsychologistBookingResponse
+from app.schemas.booking import (
+    MeetingLinkRequest,
+    ProposeTimeRequest,
+    PsychologistBookingResponse,
+)
 from app.schemas.slot import SlotCreateRequest, SlotResponse, SlotUpdateRequest
 from app.security.sessions import require_role
 from app.services import booking_actions
@@ -82,3 +86,13 @@ def decline_booking_request(
     psychologist: User = Depends(psychologist_required),
 ) -> PsychologistBookingResponse:
     return booking_actions.decline(db, request_id, psychologist.id)
+
+
+@router.patch("/booking-requests/{request_id}/meeting-link", response_model=PsychologistBookingResponse)
+def set_meeting_link(
+    request_id: int,
+    data: MeetingLinkRequest,
+    db: Session = Depends(get_db_session),
+    psychologist: User = Depends(psychologist_required),
+) -> PsychologistBookingResponse:
+    return booking_actions.set_meeting_link(db, request_id, psychologist.id, data.meeting_url)

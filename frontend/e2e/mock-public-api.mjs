@@ -27,6 +27,34 @@ const slots = [
 ];
 const MANAGE_TOKEN = "mock-manage-token-123";
 
+// Состояния заявок по токену. Адрес и ссылка отдаются только в статусе confirmed — как в настоящем API.
+const requestStates = {
+  [MANAGE_TOKEN]: { status: "awaiting_psychologist", format: "offline", slot: slots[0] },
+  "mock-confirm-online": {
+    status: "awaiting_client", format: "online", slot: slots[1], alternative: true,
+    meetingUrl: "https://telemost.example/j/123",
+  },
+  "mock-confirm-offline": { status: "awaiting_client", format: "offline", slot: slots[0], address: "ул. Баумана, 1" },
+  "mock-confirm-late": { status: "awaiting_client", format: "online", slot: slots[1], late: true },
+};
+
+function view(state) {
+  const confirmed = state.status === "confirmed";
+  return {
+    status: state.status,
+    psychologist_name: anna.display_name,
+    psychologist_slug: anna.slug,
+    format: state.format,
+    starts_at: state.slot.starts_at,
+    ends_at: state.slot.ends_at,
+    psychologist_deadline_at: "2030-01-01T10:00:00Z",
+    client_deadline_at: state.status === "awaiting_client" ? "2030-01-01T13:00:00Z" : null,
+    alternative_proposed: Boolean(state.alternative),
+    exact_address: confirmed ? (state.address ?? null) : null,
+    meeting_url: confirmed ? (state.meetingUrl ?? null) : null,
+  };
+}
+
 async function readJson(req) {
   let raw = "";
   for await (const chunk of req) raw += chunk;
@@ -63,16 +91,16 @@ createServer(async (req, res) => {
     }
     return send(res, 201, { request_id: 1, status: "awaiting_psychologist", manage_token: MANAGE_TOKEN });
   }
-  if (url.pathname === `/api/v1/booking-requests/manage/${MANAGE_TOKEN}`) {
-    return send(res, 200, {
-      status: "awaiting_psychologist",
-      psychologist_name: anna.display_name,
-      psychologist_slug: anna.slug,
-      format: "offline",
-      starts_at: slots[0].starts_at,
-      ends_at: slots[0].ends_at,
-      psychologist_deadline_at: "2030-01-01T10:00:00Z",
-    });
+  const manage = url.pathname.match(/^\/api\/v1\/booking-requests\/manage\/([^/]+)(\/confirm)?$/);
+  if (manage) {
+    const [, token, confirm] = manage;
+    const state = requestStates[token];
+    if (!state) return send(res, 404, { detail: "Request not found" });
+    if (confirm && req.method === "POST") {
+      if (state.status !== "awaiting_client" || state.late) return send(res, 409, { detail: "Request cannot be confirmed now" });
+      state.status = "confirmed";
+    }
+    return send(res, 200, view(state));
   }
   return send(res, 404, { detail: "Not found" });
 }).listen(port, "127.0.0.1");
