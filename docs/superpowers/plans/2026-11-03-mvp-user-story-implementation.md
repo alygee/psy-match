@@ -108,12 +108,12 @@
 
 **Интерфейсы:** `GET /api/v1/public/psychologists?format=&from=&to=` возвращает только `PUBLISHED`; `GET /api/v1/public/psychologists/{slug}` возвращает публичные поля и доступные слоты, но не точный адрес или контакты.
 
-- [ ] Написать `test_public_list_contains_published_only`, `test_public_profile_hides_exact_address`, `test_public_profile_has_available_slots`, `test_metadata_exists_for_profile`.
-- [ ] Запустить `uv run --directory backend pytest tests/test_public_profiles.py -q` и `pnpm --dir frontend exec playwright test --project=chromium`; ожидается падение тестов до реализации.
-- [ ] Сделать публичный API каталога/профиля и серверно отрендеренные страницы каталога и профиля.
-- [ ] Добавить индивидуальные title/description и Open Graph для опубликованного профиля, динамический sitemap; запретить индексацию кабинетов и страниц заявки.
-- [ ] Проверить мобильное отображение, формат/свободное время, цену и приблизительную локацию; убедиться, что в HTML, sitemap и metadata нет точного адреса.
-- [ ] Запустить тесты и `pnpm --dir frontend run build`; зафиксировать `feat(catalog): publish seo-friendly psychologist pages`.
+- [x] Написать `test_public_list_contains_published_only`, `test_public_profile_hides_exact_address`, `test_public_profile_has_available_slots`, `test_metadata_exists_for_profile`.
+- [x] Запустить `uv run --directory backend pytest tests/test_public_profiles.py -q` и `pnpm --dir frontend exec playwright test --project=chromium`; ожидается падение тестов до реализации.
+- [x] Сделать публичный API каталога/профиля и серверно отрендеренные страницы каталога и профиля.
+- [x] Добавить индивидуальные title/description и Open Graph для опубликованного профиля, динамический sitemap; запретить индексацию кабинетов и страниц заявки.
+- [x] Проверить мобильное отображение, формат/свободное время, цену и приблизительную локацию; убедиться, что в HTML, sitemap и metadata нет точного адреса.
+- [x] Запустить тесты и `pnpm --dir frontend run build`; зафиксировать `feat(catalog): publish seo-friendly psychologist pages`.
 
 ### Задача 5 — US-CLIENT-02: клиент отправляет гостевую заявку, слот удерживается атомарно
 

@@ -2,19 +2,19 @@
 
 **Состояние на:** 3 ноября 2026 года  
 **Рабочая ветка:** `codex/mvp-implementation`  
-**Последний коммит:** `82cab5a feat(psychologist): manage availability`  
+**Последний коммит:** `feat(catalog): publish seo-friendly psychologist pages`  
 **Рабочее дерево:** чистое.  
-**Следующий шаг:** Task 4 — US-CLIENT-01, публичный каталог и SEO-страницы психологов.
+**Следующий шаг:** Task 5 — US-CLIENT-02, гостевая заявка с атомарным удержанием слота.
 
 ## Как продолжить
 
 1. Откройте этот документ, затем [план реализации](superpowers/plans/2026-11-03-mvp-user-story-implementation.md), [спецификацию](superpowers/specs/2026-11-03-mvp-platform-design.md) и [User Story Map](USER-STORY-MAP.md).
-2. Начните с Task 4 в плане. Пользователь одобрил план, pnpm и выбранный стек; ранее он разрешил выполнять необходимые команды самостоятельно.
-3. Сначала напишите проверки из Task 4 и убедитесь, что они падают, затем реализуйте API и страницы каталога.
-4. После реализации обновите чекбоксы плана, `PROJECT.md`, `LOG.md` и этот handoff при необходимости. Сохраните результат отдельным коммитом `feat(catalog): publish seo-friendly psychologist pages`.
+2. Начните с Task 5 в плане. Пользователь одобрил план, pnpm и выбранный стек; ранее он разрешил выполнять необходимые команды самостоятельно.
+3. Сначала напишите проверки из Task 5 и убедитесь, что они падают, затем реализуйте модель заявки, API и форму.
+4. После реализации обновите чекбоксы плана, `PROJECT.md`, `LOG.md` и этот handoff. Сохраните результат коммитом `feat(booking): create guest request with atomic slot hold`.
 5. Не начинайте следующую историю автоматически, если пользователь попросит остановиться на конкретной границе.
 
-**Task 4 ещё не начиналась.** Публичный endpoint профиля существует с Task 2 и скрывает черновики, но каталога, выдачи опубликованных профилей, страниц профиля и SEO-маршрутов пока нет.
+**Task 5 ещё не начиналась.** В плане миграция названа `0002_booking_requests`, но `0002` уже занят слотами — используйте `0003_booking_requests`.
 
 ## Цель продукта и рамки MVP
 
@@ -56,18 +56,21 @@
 - Время из интерфейса Казани преобразуется в UTC для хранения; UI показывает `Europe/Moscow`.
 - Добавлена миграция `0002_slots`.
 
-## Следующая история: Task 4 — US-CLIENT-01
+### Task 4 — US-CLIENT-01 (`feat(catalog): publish seo-friendly psychologist pages`)
 
-Планируемые контракты и критерии из утверждённого плана:
+- `GET /api/v1/public/psychologists?format=&from=&to=` — только опубликованные профили, фильтр по формату и интервалу (профиль попадает, если есть свободный слот в интервале), поле `next_available_at`. `GET /api/v1/public/psychologists/{slug}` — публичные поля и будущие слоты `available` (`id`, `starts_at`, `ends_at`, `format`). Схемы в `backend/app/schemas/public.py`, логика в `backend/app/services/profiles.py`; точного адреса и e-mail в ответах нет.
+- SSR: каталог на `/` (фильтры через query `format`, `date` — день по Казани), профиль `/psychologists/[slug]` с title/description/canonical/Open Graph из `features/profile/metadata.ts`. Серверные запросы идут на `API_BASE_URL` напрямую.
+- `sitemap.xml` и `robots.txt` динамические, абсолютные URL берутся из `SITE_URL` (добавлена в `.env.example` и compose). Кабинеты, `/login`, `/change-password` закрыты `Disallow` и `noindex` через layout-файлы; `/requests` заранее в `Disallow` для страниц заявки.
+- E2E публичных страниц работают против мок-API `frontend/e2e/mock-public-api.mjs` (порт 8100), который Playwright поднимает вторым webServer. Vitest получил алиас `@/`.
 
-- `GET /api/v1/public/psychologists?format=&from=&to=` возвращает только опубликованные профили.
-- `GET /api/v1/public/psychologists/{slug}` возвращает публичные сведения и доступные слоты; точный адрес и контакты не возвращаются.
-- Написать backend-тесты `test_public_list_contains_published_only`, `test_public_profile_hides_exact_address`, `test_public_profile_has_available_slots`, а также проверку `test_metadata_exists_for_profile`.
-- Сделать SSR-каталог, SSR-профиль специалиста, фильтры по формату/времени, индивидуальные title/description/Open Graph, динамический sitemap и robots.
-- Проверить мобильное представление и убедиться, что точного адреса нет в HTML, sitemap и метаданных.
-- Плановые файлы: `backend/app/api/routes/public.py`, `backend/app/services/profiles.py`, `backend/tests/test_public_profiles.py`, `frontend/src/app/page.tsx`, `frontend/src/app/psychologists/[slug]/page.tsx`, `frontend/src/app/sitemap.ts`, `frontend/src/app/robots.ts`, `frontend/src/features/catalog/**`, `frontend/src/features/profile/**`, `frontend/e2e/public-catalog.spec.ts`.
+## Следующая история: Task 5 — US-CLIENT-02
 
-Сейчас `backend/app/api/routes/public.py` уже содержит одиночный публичный профиль, добавленный ранее, но ещё не реализованы список, публичные слоты и полноценные схемы выдачи. Сохраняйте приватность точного адреса при расширении API.
+- `POST /api/v1/booking-requests` принимает `{slot_id, format, client_name, contact_type, contact_value}` и возвращает `{request_id, status, manage_token}`; токен хранится только хешем.
+- Транзакционный условный переход слота `AVAILABLE → HELD`; конфликт — HTTP 409 с безопасным сообщением и актуальными свободными интервалами.
+- `psychologist_deadline_at` считается в рабочих часах 08:00–20:00 `Europe/Moscow`.
+- Форма без регистрации, ровно один способ связи, без свободного текста; персональные данные не попадают в URL и аналитику. Страницы заявки — под `/requests` (уже в robots `Disallow`), добавить им `noindex`.
+- Обязательно проверить гонку минимум двумя реальными запросами к PostgreSQL (до сих пор тесты только на SQLite).
+- Профиль уже отдаёт `slots[].id`; кнопку записи можно добавить на `frontend/src/app/psychologists/[slug]/page.tsx`.
 
 ## Стек и команды
 
@@ -80,12 +83,12 @@
 
 ## Последние проверки и ограничения
 
-На последнем прогоне перед остановкой US-PSY-01:
+На последнем прогоне после US-CLIENT-01:
 
-- `pytest`: 16 passed.
-- Vitest: 3 passed.
-- Playwright: 6 passed.
-- Ruff и ESLint прошли.
+- `pytest`: 21 passed.
+- Vitest: 4 passed.
+- Playwright: 11 passed.
+- Ruff, ESLint и `tsc --noEmit` прошли.
 - Next.js production build прошёл.
 - Alembic сообщил `No new upgrade operations detected`.
 - Docker Compose config валиден.
