@@ -63,7 +63,7 @@ test("psychologist proposes another free time", async ({ page }) => {
   await page.goto("/psychologist/requests");
 
   await page.getByRole("button", { name: "Предложить другое время" }).click();
-  await page.getByRole("button", { name: /2 января/ }).click();
+  await page.getByRole("button", { name: /02\.01\.2030/ }).click();
 
   await expect(page.getByText("Новое время предложено клиенту.")).toBeVisible();
   await expect(page.getByText("предложено другое время", { exact: false })).toBeVisible();

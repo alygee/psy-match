@@ -8,8 +8,8 @@ test("catalog lists published psychologists and filters by format", async ({ pag
   await expect(page.getByRole("link", { name: "Иван Петров" })).toBeVisible();
   await expect(page.getByText("3 500 ₽", { exact: false })).toBeVisible();
 
-  await page.getByLabel("Формат").selectOption("offline");
-  await page.getByRole("button", { name: "Показать" }).click();
+  await page.getByRole("radio", { name: "Очно" }).check();
+  await page.getByRole("button", { name: "Найти" }).click();
   await expect(page).toHaveURL(/format=offline/);
   await expect(page.getByRole("link", { name: "Иван Петров" })).toHaveCount(0);
   await expect(page.getByRole("link", { name: "Анна Смирнова" })).toBeVisible();

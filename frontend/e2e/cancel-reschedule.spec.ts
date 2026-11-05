@@ -22,12 +22,12 @@ test("client asks to move a booking; original time stays until the psychologist 
   await page.getByRole("button", { name: "Перенести" }).click();
   // Предлагается только время того же формата (очно).
   await expect(page.getByRole("button", { name: /Онлайн/ })).toHaveCount(0);
-  await page.getByRole("button", { name: /1 января.*Очно/ }).click();
+  await page.getByRole("button", { name: /01\.01\.2030.*Очно/ }).click();
 
   await expect(page.getByRole("heading", { name: "Перенос записи" })).toBeVisible();
   await expect(page.getByText("Вы попросили перенести на", { exact: false })).toBeVisible();
   await expect(page.getByText("Текущее время")).toBeVisible();
-  await expect(page.getByText(/5 января/)).toBeVisible();
+  await expect(page.getByText(/05\.01\.2030/)).toBeVisible();
 });
 
 async function openPsychologistProposal(page: Page, token: string) {
@@ -41,7 +41,7 @@ test("client accepts the psychologist's reschedule", async ({ page }) => {
   await page.getByRole("button", { name: "Подтвердить новое время" }).click();
 
   await expect(page.getByRole("heading", { name: "Запись подтверждена" })).toBeVisible();
-  await expect(page.getByText(/9 января/)).toBeVisible();
+  await expect(page.getByText(/09\.01\.2030/)).toBeVisible();
 });
 
 test("client keeps the original time", async ({ page }) => {
@@ -50,5 +50,5 @@ test("client keeps the original time", async ({ page }) => {
   await page.getByRole("button", { name: "Оставить прежнее время" }).click();
 
   await expect(page.getByRole("heading", { name: "Запись подтверждена" })).toBeVisible();
-  await expect(page.getByText(/10 января/)).toHaveCount(0);
+  await expect(page.getByText(/10\.01\.2030/)).toHaveCount(0);
 });
