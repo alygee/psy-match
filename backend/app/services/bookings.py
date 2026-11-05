@@ -77,6 +77,7 @@ def create_booking_request(db: Session, data: BookingCreateRequest) -> tuple[Boo
         status=BookingStatus.AWAITING_PSYCHOLOGIST,
         psychologist_deadline_at=clock.add_business_hours(now, clock.RESPONSE_SLA),
         created_at=now,
+        consent_at=now,
     )
     db.add(request)
     db.flush()

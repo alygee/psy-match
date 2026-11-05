@@ -28,6 +28,8 @@ class BookingCreateRequest(BaseModel):
     client_name: str = Field(min_length=1, max_length=120)
     contact_type: Literal["phone", "email"]
     contact_value: str = Field(min_length=3, max_length=320)
+    # Согласие на обработку ПДн обязательно: без него заявка не принимается.
+    personal_data_consent: Literal[True]
 
     @model_validator(mode="after")
     def validate_contact(self) -> "BookingCreateRequest":

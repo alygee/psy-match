@@ -8,7 +8,7 @@ from pathlib import Path
 import pytest
 from fastapi import HTTPException
 from fastapi.testclient import TestClient
-from sqlalchemy import create_engine, inspect, select
+from sqlalchemy import create_engine, func, inspect, select
 from sqlalchemy.orm import Session, sessionmaker
 
 from app.db.base import Base
@@ -70,6 +70,7 @@ def payload(slot: Slot, **overrides: object) -> dict[str, object]:
         "client_name": CLIENT_NAME,
         "contact_type": "email",
         "contact_value": CLIENT_EMAIL,
+        "personal_data_consent": True,
     }
     data.update(overrides)
     return data
@@ -241,6 +242,7 @@ def test_two_concurrent_requests_only_hold_slot_once(concurrent_sessions: sessio
             client_name=f"Клиент {index}",
             contact_type="email",
             contact_value=f"client{index}@example.org",
+            personal_data_consent=True,
         )
         with concurrent_sessions() as db:
             barrier.wait()
@@ -328,3 +330,28 @@ def test_two_concurrent_reschedules_only_hold_target_once(concurrent_sessions: s
         statuses = db.scalars(select(BookingRequest.status)).all()
         assert sorted(s.value for s in statuses) == ["confirmed"] * (attempts - 1) + ["reschedule_requested"]
         assert db.get(Slot, target_id).status == SlotStatus.HELD
+
+
+@pytest.mark.parametrize("consent", [False, None, "yes"])
+def test_request_requires_personal_data_consent(client: TestClient, db_session: Session, consent: object) -> None:
+    slot = seed(db_session)
+    data = payload(slot)
+    if consent is None:
+        data.pop("personal_data_consent")
+    else:
+        data["personal_data_consent"] = consent
+
+    response = client.post("/api/v1/booking-requests", json=data)
+
+    assert response.status_code == 422
+    assert db_session.scalar(select(func.count()).select_from(BookingRequest)) == 0
+
+
+def test_request_stores_consent_time(client: TestClient, db_session: Session) -> None:
+    slot = seed(db_session)
+
+    response = client.post("/api/v1/booking-requests", json=payload(slot))
+
+    assert response.status_code == 201
+    request = db_session.get(BookingRequest, response.json()["request_id"])
+    assert request is not None and request.consent_at is not None

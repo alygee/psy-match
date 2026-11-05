@@ -44,6 +44,7 @@ def request_and_confirm(client: TestClient, db: Session, slot: Slot, owner: User
             "client_name": "Мария",
             "contact_type": "email",
             "contact_value": "maria@example.org",
+            "personal_data_consent": True,
         },
     ).json()
     login(client, owner)
@@ -84,6 +85,7 @@ def test_client_cannot_confirm_before_psychologist(client: TestClient, db_sessio
             "client_name": "Мария",
             "contact_type": "email",
             "contact_value": "maria@example.org",
+            "personal_data_consent": True,
         },
     ).json()["manage_token"]
 

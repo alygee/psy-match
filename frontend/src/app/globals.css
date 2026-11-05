@@ -330,3 +330,13 @@ a.button { text-decoration: none; }
 @media (prefers-reduced-motion: reduce) {
   * { transition: none !important; }
 }
+
+.consent { display: flex; align-items: flex-start; gap: 0.6rem; font-size: 0.88rem; line-height: 1.45; }
+.consent input { margin-top: 0.2rem; flex-shrink: 0; width: 1.05rem; height: 1.05rem; accent-color: var(--sage); }
+.consent a { color: var(--sage); text-decoration: underline; }
+.site-footer { padding: 2rem 1rem 2.5rem; text-align: center; font-size: 0.85rem; }
+.site-footer a { color: inherit; opacity: 0.75; }
+.legal { max-width: 46rem; margin: 0 auto; padding: 2.5rem 1rem 3rem; line-height: 1.6; }
+.legal h2 { margin-top: 2rem; }
+.legal ul { padding-left: 1.25rem; }
+.legal__note { padding: 0.9rem 1rem; border-left: 3px solid var(--sage); background: #3d6b5912; font-size: 0.9rem; }

@@ -57,3 +57,5 @@ class BookingRequest(Base):
     reschedule_deadline_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     alternative_proposed: Mapped[bool] = mapped_column(Boolean, default=False, server_default=false())
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    # Момент, когда клиент дал согласие на обработку ПДн (доказательство согласия).
+    consent_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))

@@ -99,6 +99,7 @@ def test_delivery_failure_is_retryable(
             "client_name": CLIENT_NAME,
             "contact_type": "email",
             "contact_value": CLIENT_EMAIL,
+            "personal_data_consent": True,
         },
     )
     sender = FakeSender(fail_times=1)
@@ -130,6 +131,7 @@ def test_delivery_gives_up_after_max_attempts(
             "client_name": CLIENT_NAME,
             "contact_type": "email",
             "contact_value": CLIENT_EMAIL,
+            "personal_data_consent": True,
         },
     )
     sender = FakeSender(fail_times=100)
@@ -167,6 +169,7 @@ def test_claimed_notification_is_skipped_by_parallel_worker(
             "client_name": CLIENT_NAME,
             "contact_type": "email",
             "contact_value": CLIENT_EMAIL,
+            "personal_data_consent": True,
         },
     )
     inner = FakeSender()

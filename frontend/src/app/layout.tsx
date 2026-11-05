@@ -28,6 +28,9 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
           </nav>
         </header>
         <div id="content">{children}</div>
+        <footer className="site-footer">
+          <Link href="/privacy">Политика обработки персональных данных</Link>
+        </footer>
       </body>
     </html>
   );

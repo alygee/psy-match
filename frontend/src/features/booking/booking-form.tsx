@@ -34,6 +34,7 @@ export function BookingForm({ slot, psychologistSlug }: Props) {
           client_name: String(form.get("client_name") ?? ""),
           contact_type: contactType,
           contact_value: String(form.get("contact_value") ?? ""),
+          personal_data_consent: form.get("personal_data_consent") === "on",
         }),
       });
       // В URL попадает только непрозрачный токен, без имени и контакта.
@@ -99,6 +100,16 @@ export function BookingForm({ slot, psychologistSlug }: Props) {
           autoComplete={contactType === "phone" ? "tel" : "email"}
           placeholder={contactType === "phone" ? "+7 900 000-00-00" : "name@example.ru"}
         />
+      </label>
+      <label className="consent">
+        <input type="checkbox" name="personal_data_consent" required />
+        <span>
+          Даю согласие на обработку моих персональных данных (имя и контакт) для записи на консультацию
+          в соответствии с{" "}
+          <Link href="/privacy" target="_blank" rel="noopener">
+            политикой обработки персональных данных
+          </Link>
+        </span>
       </label>
       {error ? <p className="form__error" role="alert">{error}</p> : null}
       <button className="button" type="submit" disabled={pending}>

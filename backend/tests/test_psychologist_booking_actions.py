@@ -77,6 +77,7 @@ def create_request(client: TestClient, slot: Slot) -> int:
             "client_name": "Мария",
             "contact_type": "email",
             "contact_value": CLIENT_EMAIL,
+            "personal_data_consent": True,
         },
     )
     assert response.status_code == 201

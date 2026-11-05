@@ -9,6 +9,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const psychologists = await fetchPsychologists();
   return [
     { url: `${siteUrl}/`, changeFrequency: "daily", priority: 1 },
+    { url: `${siteUrl}/privacy`, changeFrequency: "yearly", priority: 0.1 },
     ...psychologists.map((psychologist) => ({
       url: `${siteUrl}/psychologists/${psychologist.slug}`,
       changeFrequency: "daily" as const,

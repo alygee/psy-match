@@ -98,7 +98,8 @@ createServer(async (req, res) => {
   if (url.pathname === "/api/v1/public/psychologists/anna-smirnova") return send(res, 200, { ...anna, slots });
   if (url.pathname === "/api/v1/booking-requests" && req.method === "POST") {
     const body = await readJson(req);
-    const allowed = ["slot_id", "format", "client_name", "contact_type", "contact_value"];
+    const allowed = ["slot_id", "format", "client_name", "contact_type", "contact_value", "personal_data_consent"];
+    if (body.personal_data_consent !== true) return send(res, 422, { detail: "consent required" });
     if (Object.keys(body).some((key) => !allowed.includes(key))) return send(res, 422, { detail: "extra field" });
     // Слот 12 в моке «уже занят» другим клиентом.
     if (body.slot_id === 12) {
